@@ -1,0 +1,15 @@
+# virtual environment
+venv/
+.venv/
+
+# python
+__pycache__/
+*.pyc
+
+# big voice model (download on each computer)
+models/vosk-model*/
+
+# editor and system files
+.vscode/
+.DS_Store
+Thumbs.db
