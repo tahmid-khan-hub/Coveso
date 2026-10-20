@@ -13,3 +13,6 @@ models/vosk-model*/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# voice test logs
+results/voice_log.csv
