@@ -1,0 +1,13 @@
+tools/test_camera.py
+Why: to check that Python can open the webcam.
+What it does: shows live camera video in a window. Press q to quit.
+
+tools/hand_demo.py
+Why: to check that MediaPipe can find the hand.
+What it does: finds the 21 hand points, draws them on the video,
+shows FPS, and prints the index fingertip x and y. Uses the MediaPipe
+Tasks API and the model file models/hand_landmarker.task.
+
+models/hand_landmarker.task
+Why: MediaPipe needs this model file to find the hand.
+What it does: it is the trained hand model, used by hand_demo.py.
