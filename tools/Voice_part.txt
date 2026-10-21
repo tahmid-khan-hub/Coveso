@@ -1,0 +1,40 @@
+VOICE PART 
+
+tools/test_mic.py
+Why: to check that Python can hear the microphone before we build anything else.
+What it does: records 3 seconds from a chosen microphone number and prints a loudness number. A bigger number when you speak means the mic works. Device 1 works on this laptop. Device 2 gave "Invalid number of channels".
+
+tools/test_model.py
+Why: to check that the Vosk speech model is in the right folder and loads.
+What it does: loads models/vosk-model-small-en-us-0.15 and prints "model loaded OK".
+
+models/vosk-model-small-en-us-0.15
+Why: Vosk is only the engine. This folder is what knows English sounds.
+What it does: the small offline English speech model (about 40 MB). It is not in Git (see .gitignore), so every computer downloads it once.
+
+src/commands.py
+Why: one place for the command list and what each command does.
+What it does: ACTIONS maps each spoken phrase to an action (a key press, a scroll, or opening Chrome). COMMANDS is the list given to Vosk. run_command(text) runs the action and is the one function the gesture part will call. "stop listening" sets listening to False in the shared state.
+
+src/state.py
+Why: the voice part and the gesture part must share a few values.
+What it does: a small dictionary with mode, listening and sleeping. Both parts read and write it. Agreed with Person A before joining the parts (Phase 9).
+
+tools/voice_test.py
+Why: to test voice commands alone, without the camera.
+What it does: listens to the microphone and gives the audio to Vosk. Vosk may only answer with one of the 10 commands or [unk], and the script prints "heard: ... -> MATCH" or "ignored". F9 turns listening ON or OFF. While OFF, the audio is thrown away. DRY_RUN = True only prints and does not run actions. Every result is saved to results/voice_log.csv.
+
+results/voice_log.csv
+Why: so voice accuracy tests are easy later.
+What it does: one row per phrase heard (time, text, matched or not). It is ignored by Git.
+
+tools/summarize_log.py
+Why: counting results by eye is slow and easy to get wrong.
+What it does: reads results/voice_log.csv and prints how often each phrase was heard and whether it matched.
+
+NOTES
+- Vosk sometimes splits a command into two pieces when there is a pause between the words (for example "play" and "video"). Say each command in one breath.
+- "stop listening" was the weakest command in the first test ("stop" often came out as [unk]). Test it again, and replace it if it keeps failing.
+- Listening starts only after F9, so the microphone is not always on.
+
+SAFE_COMMANDS lets "stop listening" run even when DRY_RUN is True, because it only changes the program's own flag and does not touch the computer.
