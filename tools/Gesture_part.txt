@@ -7,7 +7,37 @@ Why: to check that MediaPipe can find the hand.
 What it does: finds the 21 hand points, draws them on the video,
 shows FPS, and prints the index fingertip x and y. Uses the MediaPipe
 Tasks API and the model file models/hand_landmarker.task.
+How it works:
+1. Load the hand model and set it to video mode, for one hand.
+2. Read a frame from the camera and flip it like a mirror.
+3. Change the colors from BGR to RGB, because MediaPipe needs RGB.
+4. Give the frame to the detector with a timestamp in milliseconds.
+5. If a hand is found, change the 21 points from 0-1 numbers to pixels.
+6. Draw the green lines and red dots (CONNECTIONS list says which points join).
+7. Calculate FPS from the time between two frames and show it.
+8. Press q to quit.
+
+tools/cursor_demo.py
+Why: to move the mouse pointer with the index finger.
+What it does: the index tip (point 8) moves the real mouse cursor.
+F10 turns control on or off. Esc quits.
+How it works:
+1. Same hand detection as hand_demo.py.
+2. MARGIN: only the middle part of the camera view is used, and it is
+   stretched over the whole screen. A small hand move reaches all edges.
+3. The finger position (0-1) is changed to screen pixels. The pointer
+   stays 5 pixels away from the corners (PyAutoGUI fail-safe).
+4. SMOOTH: the pointer moves only part of the way to the finger each
+   frame. This stops shaking, but a big value is faster and a small
+   value is calmer.
+5. pyautogui.PAUSE = 0 removes the default delay, so the pointer is not slow.
+6. A keyboard listener runs in its own thread. F10 flips control_on,
+   Esc stops the loop.
+7. The window shows CONTROL ON (green) or CONTROL OFF (red).
+Known problem: bottom corners lag and shake. Will try a bigger
+bottom margin and smart smoothing.
 
 models/hand_landmarker.task
 Why: MediaPipe needs this model file to find the hand.
-What it does: it is the trained hand model, used by hand_demo.py.
+What it does: it is the trained hand model, used by hand_demo.py
+and cursor_demo.py.
