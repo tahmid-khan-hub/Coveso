@@ -22,20 +22,28 @@ Why: to move the mouse pointer with the index finger.
 What it does: the index tip (point 8) moves the real mouse cursor.
 F10 turns control on or off. Esc quits.
 How it works:
-1. Same hand detection as hand_demo.py.
+1. Same hand detection as hand_demo.py (camera set to 640 x 480).
 2. MARGIN: only the middle part of the camera view is used, and it is
    stretched over the whole screen. A small hand move reaches all edges.
+   The margins are different on each side: MARGIN_X = 0.15 (left and right),
+   MARGIN_TOP = 0.15, MARGIN_BOTTOM = 0.30. The bigger bottom margin means
+   the hand does not need to go low, where tracking is weak.
 3. The finger position (0-1) is changed to screen pixels. The pointer
    stays 5 pixels away from the corners (PyAutoGUI fail-safe).
-4. SMOOTH: the pointer moves only part of the way to the finger each
-   frame. This stops shaking, but a big value is faster and a small
-   value is calmer.
-5. pyautogui.PAUSE = 0 removes the default delay, so the pointer is not slow.
-6. A keyboard listener runs in its own thread. F10 flips control_on,
+4. Smart smoothing: the pointer moves only part of the way to the finger
+   each frame. The part (smooth) depends on how far the target is.
+   Near target = SMOOTH_MIN (0.10), calm and steady.
+   Far target = SMOOTH_MAX (0.60), fast and responsive.
+   FAST_DIST (300 pixels) is the distance where the maximum is used.
+5. Dead zone: if the target is less than DEAD_ZONE (3 pixels) away, the
+   pointer does not move. This stops the small shake when the hand is still.
+6. pyautogui.PAUSE = 0 removes the default delay, so the pointer is not slow.
+7. A keyboard listener runs in its own thread. F10 flips control_on,
    Esc stops the loop.
-7. The window shows CONTROL ON (green) or CONTROL OFF (red).
-Known problem: bottom corners lag and shake. Will try a bigger
-bottom margin and smart smoothing.
+8. The window shows CONTROL ON (green) or CONTROL OFF (red).
+Known problem: bottom corners were weak in version 1 (lag and shake).
+Version 2 added the bigger bottom margin, smart smoothing and dead zone.
+Check again whether the bottom corners are fixed.
 
 models/hand_landmarker.task
 Why: MediaPipe needs this model file to find the hand.
