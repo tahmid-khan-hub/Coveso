@@ -4,7 +4,7 @@ from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
 PINCH_LIMIT = 0.3 # thumb-index distance / hand size. Smaller = pinch
-FIST_EXT = 1.2 # index tip to wrist / hand size. Smaller = curled
+FIST_EXT = 1.0  # was 1.2 # index tip to wrist / hand size. Smaller = curled
 
 def dist(a, b):
     dx = a.x - b.x
@@ -22,7 +22,8 @@ def rule_gesture(L):
     up = [finger_up(L, 8, 6), finger_up(L, 12, 10), finger_up(L, 16, 14), finger_up(L, 20, 18)] # index, middle, ring, pinky
 
     if pinch < PINCH_LIMIT:
-        g = "pinch" if idx_ext >= FIST_EXT else "fist"
+        others_open = any(up[1:]) # middle, ring, pinky
+        g = "pinch" if (others_open or idx_ext >= FIST_EXT) else "fist"
     elif up == [True, True, False, False]:
         g = "two_fingers"
     elif not any(up):

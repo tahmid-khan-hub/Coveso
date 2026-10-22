@@ -1,4 +1,4 @@
-Baseline test (rule-based), run: run1
+Baseline test (rule-based), run: bright
 gesture       frames  accuracy  no_hand  ext_min  ext_mean  ext_max  mistakes
 point           1340     99.3%        0     1.75      1.98     2.41  {'two_fingers': 9}
 pinch           1100     96.7%        0     1.13      1.32     1.61  {'fist': 36}

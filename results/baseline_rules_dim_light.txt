@@ -1,0 +1,5 @@
+Baseline test (rule-based), run: dim_light
+gesture       frames  accuracy  no_hand  ext_min  ext_mean  ext_max  mistakes
+pinch           1074     89.6%        1     0.80      1.31     1.55  {'fist': 111, 'point': 1}
+fist            1367     96.4%        4     0.61      0.91     1.93  {'two_fingers': 6, 'point': 8, 'pinch': 20, 'no_action': 15}
+no_action       1140     96.2%       86     0.97      1.82     2.40  {'fist': 30, 'point': 9, 'two_fingers': 4}
