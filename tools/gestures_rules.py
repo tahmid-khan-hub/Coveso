@@ -3,7 +3,8 @@ import mediapipe as mp
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
-PINCH_LIMIT = 0.3   # thumb-index distance / hand size. Smaller = pinch
+PINCH_LIMIT = 0.3 # thumb-index distance / hand size. Smaller = pinch
+FIST_EXT = 1.2 # index tip to wrist / hand size. Smaller = curled
 
 def dist(a, b):
     dx = a.x - b.x
@@ -17,10 +18,11 @@ def rule_gesture(L):
     # L = list of 21 landmarks. returns (gesture, pinch_ration, up_list)
     hand = max(dist(L[0], L[9]), 1e-6) # wrist to middle finger base
     pinch = dist(L[4], L[8]) / hand
+    idx_ext = dist(L[0], L[8]) / hand # how far the index tip is from the wrist
     up = [finger_up(L, 8, 6), finger_up(L, 12, 10), finger_up(L, 16, 14), finger_up(L, 20, 18)] # index, middle, ring, pinky
 
     if pinch < PINCH_LIMIT:
-        g = "pinch"
+        g = "pinch" if idx_ext >= FIST_EXT else "fist"
     elif up == [True, True, False, False]:
         g = "two_fingers"
     elif not any(up):
@@ -29,10 +31,11 @@ def rule_gesture(L):
         g = "point"
     else:
         g = "no_action"
-    return g, pinch, up
+    return g, pinch, up, idx_ext
 
 if __name__ == "__main__":
-    options = vision.HandLandmarkerOptions(base_options=mp_python.BaseOptions(model_asset_path="models/hand_landmarker.task"), running_mode=vision.RunningMode.VIDEO, num_hands=1)
+    options = vision.HandLandmarkerOptions(base_options=mp_python.BaseOptions(model_asset_path="models/hand_landmarker.task"), running_mode=vision.RunningMode.VIDEO, num_hands=1, 
+    min_hand_detection_confidence=0.7, min_hand_presence_confidence=0.7, min_tracking_confidence=0.6)
     detector = vision.HandLandmarker.create_from_options(options)
 
     cap = cv2.VideoCapture(0)
@@ -53,9 +56,9 @@ if __name__ == "__main__":
             L = result.hand_landmarks[0]
             for p in L:
                 cv2.circle(frame, (int(p.x * w), int(p.y * h)), 3, (0, 0, 255), -1)
-            g, pinch, up = rule_gesture(L)
+            g, pinch, up, ext = rule_gesture(L)
             cv2.putText(frame, g, (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 255, 0), 3)
-            cv2.putText(frame, f"pinch={pinch:.2f} up={[int(u) for u in up]}", (10, 75), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+            cv2.putText(frame, f"pinch={pinch:.2f} ext={ext:.2f} up={[int(u) for u in up]}", (10, 75), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
         else:
             cv2.putText(frame, "no hand", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (128, 128, 128), 3)
 
