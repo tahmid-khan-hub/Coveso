@@ -10,17 +10,49 @@ def stop_listening():
     print("LISTENING: OFF")
 
 
+def set_mode(name):
+    def _set():
+        state["mode"] = name
+        print("MODE:", name)
+    return _set
+
+
+def open_app(cmd):
+    return lambda: subprocess.Popen(f"start {cmd}", shell=True)
+
+
 ACTIONS = {
-    "scroll down":    lambda: pyautogui.scroll(-600),
-    "scroll up":      lambda: pyautogui.scroll(600),
-    "next slide":     lambda: pyautogui.press("right"),
-    "previous slide": lambda: pyautogui.press("left"),
-    "play video":     lambda: pyautogui.press("playpause"),
-    "pause video":    lambda: pyautogui.press("playpause"),
-    "volume up":      lambda: pyautogui.press("volumeup"),
-    "volume down":    lambda: pyautogui.press("volumedown"),
-    "open chrome":    lambda: subprocess.Popen("start chrome", shell=True),
-    "stop listening": stop_listening,
+    # scrolling and slides (round 0, already tested)
+    "scroll down":      lambda: pyautogui.scroll(-600),
+    "scroll up":        lambda: pyautogui.scroll(600),
+    "next slide":       lambda: pyautogui.press("right"),
+    "previous slide":   lambda: pyautogui.press("left"),
+    # media
+    "play video":       lambda: pyautogui.press("playpause"),
+    "pause video":      lambda: pyautogui.press("playpause"),
+    "volume up":        lambda: pyautogui.press("volumeup"),
+    "volume down":      lambda: pyautogui.press("volumedown"),
+    "mute":             lambda: pyautogui.press("volumemute"),
+    # browser (round 1)
+    "go back":          lambda: pyautogui.hotkey("alt", "left"),
+    "go forward":       lambda: pyautogui.hotkey("alt", "right"),
+    "next tab":         lambda: pyautogui.hotkey("ctrl", "tab"),
+    "previous tab":     lambda: pyautogui.hotkey("ctrl", "shift", "tab"),
+    # modes (round 1)
+    "browser mode":     set_mode("browser"),
+    "slides mode":      set_mode("slides"),
+    "video mode":       set_mode("video"),
+    # slides (round 2)
+    "start slides":     lambda: pyautogui.press("f5"),
+    "end slides":       lambda: pyautogui.press("esc"),
+    # apps (round 2)
+    "open chrome":      open_app("chrome"),
+    "open notes":       open_app("notepad"),
+    "open calculator":  open_app("calc"),
+    "open files":       open_app("explorer"),
+    # system
+    "take screenshot":  lambda: pyautogui.hotkey("win", "shift", "s"),
+    "stop listening":   stop_listening,
 }
 
 COMMANDS = list(ACTIONS.keys())

@@ -1,6 +1,6 @@
 import sys, os
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
-SAFE_COMMANDS = {"stop listening"}   # these run even in dry run
+SAFE_COMMANDS = {"stop listening", "browser mode", "slides mode", "video mode"}   # these run even in dry run
 import json, queue, csv, time
 import sounddevice as sd
 from pynput import keyboard
