@@ -45,6 +45,49 @@ Known problem: bottom corners were weak in version 1 (lag and shake).
 Version 2 added the bigger bottom margin, smart smoothing and dead zone.
 Check again whether the bottom corners are fixed.
 
+tools/gestures_rules.py
+Why: to recognise gestures with simple rules, without AI. This is the baseline
+that the trained model is compared with later.
+What it does: rule_gesture(L) takes the 21 hand points and returns the gesture
+name (point, pinch, two_fingers, fist, no_action), plus the pinch ratio, the
+finger up list and idx_ext. When run alone, it shows the live camera with the
+gesture name and these numbers. It does not move the mouse.
+How it works:
+1. Same hand detection as hand_demo.py (MediaPipe Tasks API, one hand).
+   Confidence is raised to reduce ghost hands on objects (fan, door):
+   min_hand_detection_confidence 0.7, min_hand_presence_confidence 0.7,
+   min_tracking_confidence 0.6.
+2. Hand size = distance from wrist (0) to point 9. All distances are divided
+   by it, so the rules work near and far from the camera.
+3. pinch ratio = distance(thumb tip 4, index tip 8) / hand size.
+   It is a pinch when the ratio is smaller than PINCH_LIMIT (0.3).
+4. A finger is "up" when its tip has a smaller y than its middle joint
+   (index 8 vs 6, middle 12 vs 10, ring 16 vs 14, pinky 20 vs 18).
+5. idx_ext = distance(wrist 0, index tip 8) / hand size. It separates fist
+   from pinch: in a fist the index is curled (small value), in a pinch it is
+   out (large value). If the pinch ratio is small and idx_ext is smaller than
+   FIST_EXT, the gesture is a fist, not a pinch.
+6. Rules in order:
+   - pinch ratio < PINCH_LIMIT: pinch (or fist, see point 5)
+   - index and middle up, ring and pinky down: two_fingers
+   - no finger up: fist
+   - only the index up: point
+   - anything else: no_action
+7. The window shows the gesture name (green), and pinch, ext and the up list
+   (yellow), so the limits can be tuned from real numbers.
+8. Press q to quit.
+Gesture definitions (version 1):
+   point: index finger out, other fingers curled
+   pinch: thumb tip touches index tip (OK sign), other 3 fingers open
+   two_fingers: index and middle up, ring and pinky down
+   fist: all fingers curled
+   no_action: anything else
+Known problems: fist and pinch can be confused when the thumb rests on the
+curled index finger (idx_ext fixes most of it). The rules use the y position,
+so they fail if the hand is turned sideways. The limits (0.3 and FIST_EXT) are
+fixed and may not fit every hand. These are weaknesses the trained model
+should fix.
+
 models/hand_landmarker.task
 Why: MediaPipe needs this model file to find the hand.
 What it does: it is the trained hand model, used by hand_demo.py
