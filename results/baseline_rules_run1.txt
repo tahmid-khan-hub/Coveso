@@ -1,0 +1,7 @@
+Baseline test (rule-based), run: run1
+gesture       frames  accuracy  no_hand  ext_min  ext_mean  ext_max  mistakes
+point           1340     99.3%        0     1.75      1.98     2.41  {'two_fingers': 9}
+pinch           1100     96.7%        0     1.13      1.32     1.61  {'fist': 36}
+two_fingers     1088    100.0%        0     1.71      1.89     2.20  {}
+fist            1077    100.0%        0     0.56      0.72     0.84  {}
+no_action        926     91.1%      213     0.98      1.68     2.48  {'pinch': 14, 'point': 38, 'fist': 29, 'two_fingers': 1}

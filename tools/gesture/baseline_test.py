@@ -49,7 +49,7 @@ while True:
             else:
                 s["wrong"][pred] = s["wrong"].get(pred, 0) + 1
     elif current:
-        stats[current]["no hand"] += 1
+        stats[current]["no_hand"] += 1
 
     if current:
         s = stats[current]
@@ -86,7 +86,7 @@ for g, s in stats.items():
         f"{s['ext_min']:7.2f}  {s['ext_sum']/s['total']:8.2f}  {s['ext_max']:7.2f}  {s['wrong']}")
 
 os.makedirs("results", exist_ok=True)
-path = f"result/baseline_rules_{RUN_NAME}.txt"
+path = f"results/baseline_rules_{RUN_NAME}.txt"
 with open(path, "w") as f:
     f.write("\n".join(lines))
 print("\n" + "\n".join(lines))
