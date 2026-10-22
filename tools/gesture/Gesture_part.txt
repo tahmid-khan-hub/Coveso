@@ -2,7 +2,7 @@ tools/test_camera.py
 Why: to check that Python can open the webcam.
 What it does: shows live camera video in a window. Press q to quit.
 
-tools/hand_demo.py
+tools/gesture/hand_demo.py
 Why: to check that MediaPipe can find the hand.
 What it does: finds the 21 hand points, draws them on the video,
 shows FPS, and prints the index fingertip x and y. Uses the MediaPipe
@@ -17,7 +17,7 @@ How it works:
 7. Calculate FPS from the time between two frames and show it.
 8. Press q to quit.
 
-tools/cursor_demo.py
+tools/gesture/cursor_demo.py
 Why: to move the mouse pointer with the index finger.
 What it does: the index tip (point 8) moves the real mouse cursor.
 F10 turns control on or off. Esc quits.
@@ -45,7 +45,7 @@ Known problem: bottom corners were weak in version 1 (lag and shake).
 Version 2 added the bigger bottom margin, smart smoothing and dead zone.
 Check again whether the bottom corners are fixed.
 
-tools/gestures_rules.py
+tools/gesture/gestures_rules.py
 Why: to recognise gestures with simple rules, without AI. This is the baseline
 that the trained model is compared with later.
 What it does: rule_gesture(L) takes the 21 hand points and returns the gesture
