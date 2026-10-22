@@ -16,6 +16,9 @@ src/commands.py
 Why: one place for the command list and what each command does.
 What it does: ACTIONS maps each spoken phrase to an action (a key press, a scroll, or opening Chrome). COMMANDS is the list given to Vosk. run_command(text) runs the action and is the one function the gesture part will call. "stop listening" sets listening to False in the shared state.
 
+src/commands.py (updated)
+Added 14 commands (24 in total): mute, go back, go forward, next tab, previous tab, browser mode, slides mode, video mode, start slides, end slides, open notes, open calculator, open files, take screenshot. The mode commands set state["mode"], which the gesture part will read.
+
 src/state.py
 Why: the voice part and the gesture part must share a few values.
 What it does: a small dictionary with mode, listening and sleeping. Both parts read and write it. Agreed with Person A before joining the parts (Phase 9).
