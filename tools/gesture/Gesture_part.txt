@@ -116,6 +116,40 @@ write it in the diary. ext min and max can come from one bad frame (percentiles
 would be better). no_action is "anything else", so some wrong frames there are
 normal.
 
+tools/gesture/ghost_test.py
+Why: to check if MediaPipe sees a hand when there is no hand (a "ghost hand").
+Ghost hands can cause false triggers, for example on a fan or a door.
+What it does: runs hand detection for 60 seconds on an empty view and counts
+how many frames and how many times a hand is found. No mouse actions. It saves
+the result to results/ghost_RUN_NAME.txt.
+Run: python tools/gesture/ghost_test.py RUN_NAME CONFIDENCE
+(example: python tools/gesture/ghost_test.py ghost_07 0.7)
+Run it from the project root, so the model path works. Use a new run name
+each time, or the old file is overwritten.
+How it works:
+1. Same hand detection as gestures_rules.py (MediaPipe Tasks API, one hand).
+   CONFIDENCE sets min_hand_detection_confidence and
+   min_hand_presence_confidence. Tracking confidence stays 0.6.
+2. Point the camera at the places where ghost hands appeared (fan, door).
+   Keep your hands out of the view. Press s to start. After the first press,
+   the test runs for SECONDS = 60 and stops by itself. Press q to quit early.
+3. For every frame it checks if a hand was found. Any hand found is a ghost,
+   because there is no real hand.
+4. ghost_frames = frames where a hand was found.
+   events = times a ghost hand appeared after a frame with no hand. Each event
+   could be one wrong action in the real app, so events is the main number.
+5. The window shows the time left, ghost frames and events. "HAND SEEN" shows
+   in red when a hand is found.
+6. At the end it saves: frames, ghost_frames (and %), events in 60 s.
+Results: 0 ghost frames and 0 events in all 3 runs: normal light with confidence
+0.5, normal light with 0.7, and dim light with 0.7 (the fan started turning
+during the dim test). Ghost hands are not a problem in this room, so confidence
+0.7 is kept.
+Known problems: the test cannot prove that ghost hands never happen. It only
+covers this room, camera angle and light. It does not measure missed real hands:
+in the dark part of the room my real hand was not detected at all (limit of the
+camera and MediaPipe in low light).
+
 models/hand_landmarker.task
 Why: MediaPipe needs this model file to find the hand.
 What it does: it is the trained hand model, used by hand_demo.py
