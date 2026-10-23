@@ -60,18 +60,17 @@ How it works:
 2. Hand size = distance from wrist (0) to point 9. All distances are divided
    by it, so the rules work near and far from the camera.
 3. pinch ratio = distance(thumb tip 4, index tip 8) / hand size.
-   It is a pinch when the ratio is smaller than PINCH_LIMIT (0.3).
+   It can be a pinch when the ratio is smaller than PINCH_LIMIT (0.3).
 4. A finger is "up" when its tip has a smaller y than its middle joint
    (index 8 vs 6, middle 12 vs 10, ring 16 vs 14, pinky 20 vs 18).
-5. idx_ext = distance(wrist 0, index tip 8) / hand size. It separates fist
-   from pinch: in a fist the index is curled (small value), in a pinch it is
-   out (large value). If the pinch ratio is small and idx_ext is smaller than
-   FIST_EXT, the gesture is a fist, not a pinch.
+5. idx_ext = distance(wrist 0, index tip 8) / hand size. In a fist the index
+   is curled (small value), in a pinch it is out (large value).
 6. Rules in order:
-   - pinch ratio < PINCH_LIMIT: pinch (or fist, see point 5)
+   - pinch ratio < PINCH_LIMIT: it is a pinch if any of middle, ring, pinky
+     is up, or idx_ext >= FIST_EXT (1.0). Otherwise it is a fist.
    - index and middle up, ring and pinky down: two_fingers
    - no finger up: fist
-   - only the index up: point
+   - only the index up (exactly): point
    - anything else: no_action
 7. The window shows the gesture name (green), and pinch, ext and the up list
    (yellow), so the limits can be tuned from real numbers.
@@ -82,11 +81,40 @@ Gesture definitions (version 1):
    two_fingers: index and middle up, ring and pinky down
    fist: all fingers curled
    no_action: anything else
-Known problems: fist and pinch can be confused when the thumb rests on the
-curled index finger (idx_ext fixes most of it). The rules use the y position,
-so they fail if the hand is turned sideways. The limits (0.3 and FIST_EXT) are
-fixed and may not fit every hand. These are weaknesses the trained model
-should fix.
+Tuning history: FIST_EXT started at 1.2 and was lowered to 1.0, because many
+pinch frames were called fist. A stricter rule (2 of 3 other fingers open) was
+tested and was worse, so it was removed.
+Baseline accuracy (final rule): normal light pinch 98.4%, fist 98.4%,
+no_action 97.6%. Dim light pinch 92.4%, fist 91.9%, no_action 96.6%.
+Known problems: pinch and fist are still mixed up in dim light, because the
+idx_ext ranges overlap there. The rules use the y position, so they fail if the
+hand is turned sideways. The limits (0.3 and 1.0) are fixed and may not fit every
+hand. These are weaknesses the trained model should fix.
+
+tools/gesture/baseline_test.py
+Why: to measure how accurate the rules are, so the trained model can be
+compared with them later.
+What it does: you hold one gesture and press its key. For every frame it checks
+if rule_gesture gives the right name. At the end it prints a table and saves it
+to results/baseline_rules_RUN_NAME.txt. No mouse actions.
+Run: python tools/gesture/baseline_test.py RUN_NAME
+(example names: normal_light, dim_light, after_normal). Use a new name each
+time, or the old file is overwritten.
+How it works:
+1. Same hand detection and confidence as gestures_rules.py.
+2. Keys: 1 point, 2 pinch, 3 two_fingers, 4 fist, 5 no_action,
+   0 stop testing, r reset the counts, q quit and save.
+3. For the gesture being tested it counts: frames, correct frames, frames with
+   no hand, and which wrong gesture was given (mistakes).
+4. It also keeps idx_ext min, mean and max, to help choose FIST_EXT.
+5. Accuracy = correct frames / frames where a hand was seen.
+   Frames with no hand are counted separately (no_hand).
+6. The window shows the gesture being tested, frames, accuracy so far, and
+   what the system says.
+Known problems: the file does not say which version of the rules made it, so
+write it in the diary. ext min and max can come from one bad frame (percentiles
+would be better). no_action is "anything else", so some wrong frames there are
+normal.
 
 models/hand_landmarker.task
 Why: MediaPipe needs this model file to find the hand.
