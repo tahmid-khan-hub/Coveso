@@ -1,0 +1,67 @@
+import json, queue, csv, os, time, threading
+import sounddevice as sd
+from pynput import keyboard
+from vosk import Model, KaldiRecognizer, SetLogLevel
+from commands import COMMANDS, run_command
+from state import state
+
+SetLogLevel(-1)
+MODEL_PATH = "models/vosk-model-small-en-us-0.15"
+LOG_PATH = "results/voice_log.csv"
+DEVICE = 1
+SAFE_COMMANDS = {"stop listening", "browser mode", "slides mode", "video mode"}
+
+
+def toggle_listening():
+    state["listening"] = not state["listening"]
+    print("LISTENING:", "ON" if state["listening"] else "OFF")
+
+
+def voice_loop(dry_run):
+    os.makedirs("results", exist_ok=True)
+    log = open(LOG_PATH, "a", newline="")
+    writer = csv.writer(log)
+
+    model = Model(MODEL_PATH)
+    rec = KaldiRecognizer(model, 16000, json.dumps(COMMANDS + ["[unk]"]))
+    q = queue.Queue()
+
+    def callback(indata, frames, t, status):
+        q.put(bytes(indata))
+
+    was_listening = False
+    with sd.RawInputStream(samplerate=16000, blocksize=8000, dtype="int16",
+                           channels=1, device=DEVICE, callback=callback):
+        while True:
+            data = q.get()
+            if not state["listening"]:
+                was_listening = False
+                continue                       # throw the audio away
+            if not was_listening:              # just turned on: start fresh
+                rec.Reset()
+                while not q.empty():
+                    q.get()
+                was_listening = True
+                continue
+            if rec.AcceptWaveform(data):
+                text = json.loads(rec.Result())["text"]
+                if not text:
+                    continue
+                matched = text in COMMANDS
+                print("heard:", text, "->", "MATCH" if matched else "ignored")
+                writer.writerow([time.time(), text, matched])
+                log.flush()
+                if matched and (not dry_run or text in SAFE_COMMANDS):
+                    run_command(text)
+
+
+def start_voice(dry_run=True, own_hotkey=True):
+    """Start voice listening in a background thread."""
+    if own_hotkey:
+        def on_press(key):
+            if key == keyboard.Key.f9:
+                toggle_listening()
+        keyboard.Listener(on_press=on_press).start()
+    t = threading.Thread(target=voice_loop, args=(dry_run,), daemon=True)
+    t.start()
+    return t

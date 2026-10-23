@@ -41,3 +41,10 @@ NOTES
 - Listening starts only after F9, so the microphone is not always on.
 
 SAFE_COMMANDS lets "stop listening" run even when DRY_RUN is True, because it only changes the program's own flag and does not touch the computer.
+
+src/voice.py
+Why: the joined app needs voice to run in a background thread beside the camera loop.
+What it does: start_voice(dry_run, own_hotkey) starts the listening loop in a daemon thread. toggle_listening() flips F9 on/off. own_hotkey=False lets the main app use its single key listener instead.
+
+tools/voice_test.py (changed)
+Now just a short script that calls start_voice(dry_run=True) so voice can be tested alone.
