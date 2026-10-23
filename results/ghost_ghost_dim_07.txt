@@ -1,0 +1,2 @@
+Ghost hand test, run: ghost_dim_07, confidence: 0.7
+frames=1630  ghost_frames=0 (0.0%)  ghost_events_in_60s=0
