@@ -1,0 +1,2 @@
+Mouse test, run: dim_light_test2
+duration=332s  clicks=24 (4.34/min)  scroll_bursts=22 (3.98/min)

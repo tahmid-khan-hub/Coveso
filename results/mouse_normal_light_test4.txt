@@ -1,0 +1,2 @@
+Mouse test, run: normal_light_test4
+duration=205s  clicks=30 (8.80/min)  scroll_bursts=27 (7.92/min)

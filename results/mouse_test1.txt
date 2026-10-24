@@ -1,0 +1,2 @@
+Mouse test, run: test1
+duration=758s  clicks=108 (8.55/min)  scroll_bursts=63 (4.99/min)
