@@ -86,3 +86,88 @@ cap = cv2.VideoCapture(0)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 
+last_click = 0
+pinch_frames = 0
+last_scroll_y = None
+last_scroll_time = 0
+clicks = 0
+scroll_bursts = 0 # one burst = one scroll movement (not every frame)
+last_action = "-"
+start = time.time()
+
+try:
+    while running:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        frame = cv2.flip(frame, 1)
+        h, w = frame.shape[:2]
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+        result = detector.detect_for_video(img, int(time.time() * 1000))
+        now = time.time()
+
+        g = "no hand"
+        if result.hand_landmarks:
+            L = result.hand_landmarks[0]
+            g, pinch, up, ext = rule_gesture(L)
+            for p in L:
+                cv2.circle(frame, (int(p.x * w), int(p.y * h)), 3, (0, 0, 255), -1)
+            tip = L[8]
+
+            if control_on:
+                if g == "point":
+                    move_cursor(tip.x, tip.y, now)
+                    last_action = "move"
+                if g == "pinch":
+                    pinch_frames += 1
+                    if pinch_frames == PINCH_FRAMES & now - last_click > CLICK_WAIT:
+                        restore_old_position(now)
+                        pyautogui.click()
+                        last_click = now
+                        clicks += 1
+                        last_action = "CLICK"
+                else:
+                    pinch_frames = 0
+
+                if g == "two_fingers":
+                    if last_scroll_y is not None:
+                        dy = last_scroll_y - tip.y
+                        if abs(dy) > SCROLL_DEAD:
+                            pyautogui.scroll(int(dy * SCROLL_GAIN))
+                            if now - last_scroll_time > 0.5:
+                                scroll_bursts += 1
+                            last_scroll_time = now
+                            last_action = "scroll"
+                    last_scroll_y = tip.y
+                else:
+                    last_scroll_y = None
+                if g == "fist":
+                    last_action = "freeze"
+            else:
+                pinch_frames = 0
+                last_scroll_y = None
+
+            color = (0, 255, 0) if control_on else (0, 0, 255)
+            cv2.putText(frame, "CONTROL ON" if control_on else "CONTROL OFF (F10)", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2)
+            cv2.putText(frame, f"gesture: {g}   action: {last_action}", (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+            cv2.putText(frame, f"clicks={clicks}  scrolls={scroll_bursts}", (10, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+            cv2.imshow("mouse", frame)
+
+            if cv2.waitKey(1) & 0xFF == ord("q"):
+                break
+except pyautogui.FailSafeException:
+    print("Stopped: pointer touched a screen corner (fail-safe).")
+
+cap.release()
+cv2.destroyAllWindows()
+
+secs = time.time() - start
+mins = secs / 60
+lines = [f"Mouse test, run: {RUN_NAME}",
+        f"duration={secs:.0f}s  clicks={clicks} ({clicks/mins:.2f}/min)  "
+        f"scroll_bursts={scroll_bursts} ({scroll_bursts/mins:.2f}/min)"]
+os.makedirs("results", exist_ok=True)
+with open(f"results/mouse_{RUN_NAME}.txt", "w") as f:
+    f.write("\n".join(lines))
+print("\n".join(lines))
