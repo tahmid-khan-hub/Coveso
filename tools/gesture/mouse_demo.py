@@ -121,7 +121,7 @@ try:
                     last_action = "move"
                 if g == "pinch":
                     pinch_frames += 1
-                    if pinch_frames == PINCH_FRAMES & now - last_click > CLICK_WAIT:
+                    if pinch_frames == PINCH_FRAMES and now - last_click > CLICK_WAIT:
                         restore_old_position(now)
                         pyautogui.click()
                         last_click = now
@@ -144,18 +144,18 @@ try:
                     last_scroll_y = None
                 if g == "fist":
                     last_action = "freeze"
-            else:
-                pinch_frames = 0
-                last_scroll_y = None
+        else:
+            pinch_frames = 0
+            last_scroll_y = None
 
-            color = (0, 255, 0) if control_on else (0, 0, 255)
-            cv2.putText(frame, "CONTROL ON" if control_on else "CONTROL OFF (F10)", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2)
-            cv2.putText(frame, f"gesture: {g}   action: {last_action}", (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
-            cv2.putText(frame, f"clicks={clicks}  scrolls={scroll_bursts}", (10, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
-            cv2.imshow("mouse", frame)
+        color = (0, 255, 0) if control_on else (0, 0, 255)
+        cv2.putText(frame, "CONTROL ON" if control_on else "CONTROL OFF (F10)", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2)
+        cv2.putText(frame, f"gesture: {g}   action: {last_action}", (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+        cv2.putText(frame, f"clicks={clicks}  scrolls={scroll_bursts}", (10, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+        cv2.imshow("mouse", frame)
 
-            if cv2.waitKey(1) & 0xFF == ord("q"):
-                break
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
 except pyautogui.FailSafeException:
     print("Stopped: pointer touched a screen corner (fail-safe).")
 
