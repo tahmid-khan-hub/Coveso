@@ -1,0 +1,2 @@
+Mouse test, run: stall1
+duration=55s  clicks=5 (5.49/min)  scroll_bursts=0 (0.00/min)

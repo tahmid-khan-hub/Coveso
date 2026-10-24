@@ -1,0 +1,2 @@
+Mouse test, run: oneeuro1
+duration=267s  clicks=29 (6.52/min)  scroll_bursts=20 (4.49/min)
