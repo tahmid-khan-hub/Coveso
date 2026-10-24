@@ -48,3 +48,14 @@ What it does: start_voice(dry_run, own_hotkey) starts the listening loop in a da
 
 tools/voice_test.py (changed)
 Now just a short script that calls start_voice(dry_run=True) so voice can be tested alone.
+
+src/status.py
+Why: users (and we, while debugging) need to see what the system is doing.
+What it does: draw_status(frame) draws mode, voice state (LISTENING/OFF), last command and, if present, the last gesture on a camera frame. Green = active, grey = sleeping, red = control off. The gesture part calls it once per frame.
+
+tools/test_status.py
+Why: to test the status panel without the camera.
+What it does: runs voice and shows the panel on a black picture so you can watch it change.
+
+src/state.py (changed)
+Added last_command. Written by commands.py when a command runs.

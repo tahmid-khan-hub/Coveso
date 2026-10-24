@@ -51,8 +51,11 @@ def voice_loop(dry_run):
                 print("heard:", text, "->", "MATCH" if matched else "ignored")
                 writer.writerow([time.time(), text, matched])
                 log.flush()
-                if matched and (not dry_run or text in SAFE_COMMANDS):
-                    run_command(text)
+                if matched:
+                    if not dry_run or text in SAFE_COMMANDS:
+                        run_command(text)
+                    else:
+                        state["last_command"] = text + " (dry run)"
 
 
 def start_voice(dry_run=True, own_hotkey=True):
