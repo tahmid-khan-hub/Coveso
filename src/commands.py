@@ -62,5 +62,6 @@ def run_command(text):
     """The one function your friend will call."""
     if text in ACTIONS:
         ACTIONS[text]()
+        state["last_command"] = text
         return True
     return False
