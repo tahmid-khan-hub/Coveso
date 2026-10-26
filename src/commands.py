@@ -38,6 +38,11 @@ ACTIONS = {
     "go forward":       lambda: pyautogui.hotkey("alt", "right"),
     "next tab":         lambda: pyautogui.hotkey("ctrl", "tab"),
     "previous tab":     lambda: pyautogui.hotkey("ctrl", "shift", "tab"),
+    # browser extras (round 3)
+    "zoom in":          lambda: pyautogui.hotkey("ctrl", "="),
+    "zoom out":         lambda: pyautogui.hotkey("ctrl", "-"),
+    "full screen":      lambda: pyautogui.press("f11"),
+    "refresh page":     lambda: pyautogui.press("f5"),
     # modes (round 1)
     "browser mode":     set_mode("browser"),
     "slides mode":      set_mode("slides"),

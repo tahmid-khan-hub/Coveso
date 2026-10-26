@@ -19,6 +19,9 @@ What it does: ACTIONS maps each spoken phrase to an action (a key press, a scrol
 src/commands.py (updated)
 Added 14 commands (24 in total): mute, go back, go forward, next tab, previous tab, browser mode, slides mode, video mode, start slides, end slides, open notes, open calculator, open files, take screenshot. The mode commands set state["mode"], which the gesture part will read.
 
+src/commands.py (updated)
+Added 4 browser commands (28 in total): zoom in, zoom out, full screen, refresh page. Held back: sleep, wake up (waiting to agree with Person A who owns sleep mode), new tab and close tab (too close to next tab).
+
 src/state.py
 Why: the voice part and the gesture part must share a few values.
 What it does: a small dictionary with mode, listening and sleeping. Both parts read and write it. Agreed with Person A before joining the parts (Phase 9).
