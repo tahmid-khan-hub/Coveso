@@ -25,6 +25,11 @@ Added 4 browser commands (28 in total): zoom in, zoom out, full screen, refresh 
 src/commands.py (updated)
 Added 2 window commands (30 in total): switch window, show desktop. 30 is the top of the 20-30 range in the proposal, so the list stops here.
 
+src/commands.py (updated)
+Now 30 commands (top of the 20-30 range). Added zoom in, zoom out, full screen, refresh page, switch window, show desktop. "start slides" and "end slides" were reworded to "start presentation" and "end presentation" because Vosk kept hearing them without the plural "s".
+
+NOTE: Vosk's grammar works on words, so it can output mixes like "full page" or "down mode". commands.py only runs exact matches, so these are ignored safely.
+
 src/state.py
 Why: the voice part and the gesture part must share a few values.
 What it does: a small dictionary with mode, listening and sleeping. Both parts read and write it. Agreed with Person A before joining the parts (Phase 9).

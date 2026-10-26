@@ -48,8 +48,8 @@ ACTIONS = {
     "slides mode":      set_mode("slides"),
     "video mode":       set_mode("video"),
     # slides (round 2)
-    "start slides":     lambda: pyautogui.press("f5"),
-    "end slides":       lambda: pyautogui.press("esc"),
+    "start presentation": lambda: pyautogui.press("f5"),
+    "end presentation":   lambda: pyautogui.press("esc"),
     # apps (round 2)
     "open chrome":      open_app("chrome"),
     "open notes":       open_app("notepad"),
