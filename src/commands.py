@@ -57,6 +57,9 @@ ACTIONS = {
     "open files":       open_app("explorer"),
     # system
     "take screenshot":  lambda: pyautogui.hotkey("win", "shift", "s"),
+    # windows (round 4)
+    "switch window":    lambda: pyautogui.hotkey("alt", "tab"),
+    "show desktop":     lambda: pyautogui.hotkey("win", "d"),
     "stop listening":   stop_listening,
 }
 
