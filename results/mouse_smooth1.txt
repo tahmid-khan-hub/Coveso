@@ -1,0 +1,18 @@
+Mouse test, run: smooth1
+duration=2101s  clicks=31 (0.89/min)  scroll_bursts=9 (0.26/min)
+final settings: MIN_CUTOFF=0.7  BETA=2.05  point_mode=mix
+JITTER 1.8 px  mode=tip  cutoff=0.7  beta=5.0  frames=150
+JITTER 4.8 px  mode=tip  cutoff=0.358  beta=5.0  frames=151
+JITTER 3.9 px  mode=tip  cutoff=0.7  beta=5.0  frames=151
+JITTER 2.1 px  mode=tip  cutoff=0.7  beta=5.0  frames=150
+JITTER 2.7 px  mode=tip  cutoff=0.7  beta=5.0  frames=152
+JITTER 3.9 px  mode=tip  cutoff=0.7  beta=5.0  frames=151
+JITTER 3.0 px  mode=tip  cutoff=0.7  beta=5.0  frames=152
+JITTER 7.2 px  mode=tip  cutoff=0.7  beta=5.0  frames=149
+JITTER 9.2 px  mode=tip  cutoff=0.358  beta=5.0  frames=151
+JITTER 2.0 px  mode=tip  cutoff=0.358  beta=5.0  frames=151
+JITTER 0.7 px  mode=tip  cutoff=0.358  beta=5.0  frames=150
+JITTER test failed: not enough point frames (hold the point still)
+JITTER 2.8 px  mode=tip  cutoff=0.358  beta=5.0  frames=152
+JITTER test failed: not enough point frames (hold the point still)
+JITTER 4.8 px  mode=tip  cutoff=0.358  beta=5.0  frames=150
