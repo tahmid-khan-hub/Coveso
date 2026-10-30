@@ -152,35 +152,36 @@ camera and MediaPipe in low light).
 
 tools/gesture/mouse_demo.py
 Why: to control the real mouse with the rule-based gestures (Step 4.2 and 4.3).
-What it does: point moves the pointer, pinch clicks, two fingers scroll, fist freezes the pointer, no_action and no hand do nothing. It counts clicks and scrolls per minute and saves them to results/mouse_RUN_NAME.txt.
+What it does: point moves the pointer, pinch clicks, two fingers scroll, fist freezes the pointer, no_action and no hand do nothing. It counts clicks and scrolls per minute and saves them to results/mouse_RUN_NAME.txt. It also has live tuning keys and a jitter test.
 Run (from the project root, venv active):
 python tools/gesture/mouse_demo.py RUN_NAME
 Keys: F10 = control on/off, Esc or q = quit. Moving the pointer into a screen corner also stops the program (PyAutoGUI fail-safe). Use a new RUN_NAME each time.
+Tuning keys (click the camera window title bar first, so it gets the keys. Press F10 to stop the pointer while you click):
+a / z = MIN_CUTOFF down / up, s / x = BETA down / up,
+p = pointer source (tip, base, mix), j = jitter test (wait 2 s, then hold the point still 5 s, prints the shake in pixels).
+The keys change values only until the program closes. Good values are copied to the top of the file.
 How it works:
-1. Same hand detection as gestures_rules.py (MediaPipe Tasks API, one hand, confidence 0.7 / 0.7 / 0.6). The gesture comes from rule_gesture().
-2. Voting: a gesture counts only if at least 3 of the last 5 frames agree(VOTE_SIZE 5, VOTE_NEED 3).
-   Otherwise it is no_action. The list is cleared when no hand is seen.
-3. Point: the index tip (point 8) moves the pointer. Only the middle part of the camera picture is used and stretched over the screen (MARGIN_X 0.15, MARGIN_TOP 0.08, MARGIN_BOTTOM 0.37).
-   The margins are shifted up so the hand does not leave the picture when I go to the bottom icons.
-4. Smoothing: a One Euro filter on the finger position (MIN_CUTOFF 1.0, BETA 15).
-   It smooths a lot when the finger is slow and less when it is fast.
-   DEAD_ZONE 2 pixels ignores tiny moves. The pointer stays 5 pixels from the screen edges.
-5. Pinch: the click fires when the pinch is held for PINCH_FRAMES (2) frames.
-   CLICK_WAIT 0.4 s stops double clicks. On click the pointer goes back to where it was PINCH_BACK (0.35 s) earlier, because it slides while the fingers close(Step 4.3). 
-   PINCH_LOCK (0.5): the pointer does not move while the thumb is
-   close to the index tip.
-6. Scroll: two fingers, and the current frame must also be two_fingers, so it stops at once when the gesture changes. The scroll amount comes from the vertical move of the index tip (SCROLL_GAIN 1500, SCROLL_DEAD 0.004).
+1. Same hand detection as gestures_rules.py (MediaPipe Tasks API, one hand, confidence 0.7 / 0.7 / 0.6). The gesture comes from rule_gesture(). USE_MJPG = True asks the camera for MJPG format, to help FPS in dim light.
+2. Voting: a gesture counts only if at least 3 of the last 5 frames agree (VOTE_SIZE 5, VOTE_NEED 3). Otherwise it is no_action. The list is cleared when no hand is seen. The pointer does not check the single current frame, because skipping a frame made the pointer stutter.
+3. Point: the base of the index finger (point 5, mode "base") moves the pointer. It shakes less than the fingertip (point 8). Only the middle part of the camera picture is used and stretched over the screen (MARGIN_X 0.15, MARGIN_TOP 0.20, MARGIN_BOTTOM 0.37). The top margin was 0.08, but then the hand left the picture when I went to the top tabs. 0.20 fixed this. The big bottom margin means the hand does not need to go low, where tracking is weak.
+4. Smoothing: a One Euro filter on the pointer position (MIN_CUTOFF 0.7, BETA 5.0). It smooths a lot when the finger is slow and less when it is fast. The jitter test was very noisy (same settings gave 1.8 to 7.2 px), so cutoff 0.7 and 0.358 could not be told apart. I kept 0.7. BETA 2.0 and 1.3 felt slower and shakier, 5.0 felt best. DEAD_ZONE 2 pixels ignores tiny moves. The pointer stays 5 pixels from the screen edges.
+5. Pinch: the click fires when the pinch is held for PINCH_FRAMES (2) frames. CLICK_WAIT 0.4 s stops double clicks. On click the pointer goes back to where it was PINCH_BACK (0.35 s) earlier, because it slides while the fingers close (Step 4.3). PINCH_LOCK (0.35): the pointer does not move while the thumb is close to the index tip. Clicks land on the right icon in dim and normal light.
+6. Scroll: two fingers, and the current frame must also be two_fingers, so it stops at once when the gesture changes. The scroll amount comes from the vertical move of the palm point (point 9), so folding the fingers into a fist does not scroll (SCROLL_GAIN 1500, SCROLL_DEAD 0.004).
 7. Fist: nothing moves. The pointer starts again from the finger's new place when the next point appears.
-8. The window shows control on/off, the gesture and last action, clicks and scrolls, FPS and the pinch ratio.
-9. Timers: if one loop takes more than 0.3 s, it prints a STALL line with the time for camera read, detection and actions.
-10. It saves duration, clicks per minute and scroll bursts per minute. These include real use, so they are not false-trigger numbers. For false triggers run 3 minutes with no pinch or scroll on purpose.
+8. The window shows control on/off, the gesture and last action, clicks and scrolls, FPS, the pinch ratio, and the current cutoff, beta and pointer mode.
+9. Timers: if one loop takes more than 0.3 s, it prints a STALL line with the time for camera read, detection and actions. The STALL lines show the slow part is the camera read (0.26 to 0.34 s), not the detection (about 0.05 s).
+10. It saves duration, clicks per minute, scroll bursts per minute, the final settings and the jitter results. Clicks and scrolls include real use, so they are not false-trigger numbers.
+Baseline false triggers (rule-based, PINCH_FRAMES 2, normal movement, no pinch or scroll on purpose):
+- Dim light (false1, 189 s): 9 clicks, 1 scroll, about 3.2 per minute. Low because the camera loses the hand in dim light, so not a fair number.
+- Normal light (false2, 188 s): 16 clicks, 3 scrolls, about 6.1 per minute. Target is less than 1 per minute. The trained model should improve this.
 Known problems:
-- The pointer is less smooth than a touchpad (shake and lag). Smoothing is not tuned yet.
+- The pointer is less smooth than a touchpad. It is sometimes smooth and sometimes laggy and shaky with the same settings. The STALL lines show the camera sometimes waits about 0.3 s for one frame. Cause not found yet (maybe power mode, heat, other apps, or the camera in dim light). The laptop is from 2022 and gets hot fast. Not checked yet: the FPS number when it lags.
+- The jitter test is noisy because hand shake is also measured. One number is not enough, so repeat it.
+- In dim light the camera loses the hand often.
 - If the hand is cut off at the edge of the camera picture, the gestures go wrong (for example fist). Keep the whole hand in view.
 - Holding a phone with one finger out is seen as point.
 - The pointer copies the finger position, so it jumps after a fist.
-- Scroll follows the fingertip, so folding the fingers can scroll a little.
-- Dim light is poor. No drag yet (Step 7.3).
+- No drag yet (Step 7.3).
 
 models/hand_landmarker.task
 Why: MediaPipe needs this model file to find the hand.

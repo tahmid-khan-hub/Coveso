@@ -1,0 +1,3 @@
+Mouse test, run: false2
+duration=188s  clicks=16 (5.10/min)  scroll_bursts=3 (0.96/min)
+final settings: MIN_CUTOFF=0.7  BETA=5.0  point_mode=base
