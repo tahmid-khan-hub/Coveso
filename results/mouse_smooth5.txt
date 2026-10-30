@@ -1,0 +1,3 @@
+Mouse test, run: smooth5
+duration=178s  clicks=46 (15.50/min)  scroll_bursts=1 (0.34/min)
+final settings: MIN_CUTOFF=0.7  BETA=5.0  point_mode=base

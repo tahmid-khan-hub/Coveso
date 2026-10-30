@@ -10,7 +10,7 @@ from gestures_rules import rule_gesture
 RUN_NAME = sys.argv[1] if len(sys.argv) > 1 else "run1"
 
 ## settings ##
-MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM = 0.15, 0.08, 0.37
+MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM = 0.15, 0.20, 0.37
 MIN_CUTOFF = 0.7 # smaller = steadier when slow (more lag), keys: a/z
 BETA = 5.0 # smaller = smoother when moving, keys: s/x
 DEAD_ZONE = 2 # pixels. Ignore smaller moves
@@ -21,7 +21,7 @@ PINCH_LOCK = 0.5 # pointer stops when thumb-index ratio is below this
 SCROLL_GAIN = 1500 # bigger = faster scroll
 SCROLL_DEAD = 0.004 # ignore tiny finger movement (0-1 units)
 VOTE_SIZE, VOTE_NEED = 5, 3 # a gesture counts if 3 of the last 5 frames agree
-USE_MJPG = False # True if FPS drops in dim light
+USE_MJPG = True # True if FPS drops in dim light
 
 pyautogui.PAUSE = 0
 pyautogui.FAILSAFE = True
@@ -69,7 +69,7 @@ fy = OneEuro(MIN_CUTOFF, BETA)
 
 ## which point moves the pointer (key p) ##
 POINT_MODES = ["tip", "base", "mix"]
-point_mode = 0
+point_mode = 1
 def point_xy(L):
     m = POINT_MODES[point_mode]
     if m == "tip":
