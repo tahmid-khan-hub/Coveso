@@ -145,7 +145,7 @@ try:
         h, w = frame.shape[:2]
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-        result = detector.detect_for_video(img, int(time.time() * 1000))
+        result = detector.detect_for_video(img, int((time.time() - start) * 1000))
         t2 = time.time()
         now = time.time()
 
@@ -187,7 +187,7 @@ try:
                 if g == "two_fingers" and raw == "two_fingers":
                     palm_y = L[9].y
                     if last_scroll_y is not None:
-                        dy = last_scroll_y - tip.y
+                        dy = last_scroll_y - palm_y
                         if abs(dy) > SCROLL_DEAD:
                             pyautogui.scroll(int(dy * SCROLL_GAIN))
                             if now - last_scroll_time > 0.5:
