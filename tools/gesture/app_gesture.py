@@ -1,0 +1,178 @@
+import cv2, time, joblib
+import numpy as np
+import mediapipe as mp
+import pyautogui
+from collections import deque, Counter
+from pynput import keyboard
+from mediapipe.tasks import python as mp_python
+from mediapipe.tasks.python import vision
+from features import full_features
+
+MIN_CONF = 0.8 # click and scroll need this
+MOVE_CONF = 0.5 # moving the cursor is harmless, so lower
+VOTES = 3 # scroll: 3 of last 5 frames
+PINCH_VOTES = 2 # click: 2 of last 5 frames
+CLICK_WAIT = 0.4
+MARGIN = 0.15
+SCROLL_GAIN, DEAD_ZONE = 1500, 0.003
+
+pyautogui.PAUSE = 0
+pyautogui.FAILSAFE = True
+SW, SH = pyautogui.size()
+
+control_on = False # starts OFF. Press F10 to turn on.
+running = True
+reset_counts = False
+
+def on_press(key):
+    global control_on, running, reset_counts
+    if key == keyboard.Key.f10:
+        control_on = not control_on
+    elif key == keyboard.Key.f8:
+        reset_counts = True
+    elif key == keyboard.Key.esc:
+        running = False
+keyboard.Listener(on_press=on_press).start()
+
+class OneEuro:
+    def __init__(self, mincutoff=0.7, beta=5.0, dcutoff=1.0):
+        self.mc, self.beta, self.dc = mincutoff, beta, dcutoff
+        self.x = self.dx = self.t = None
+    @staticmethod
+    def alpha(cutoff, dt):
+        tau = 1 / (2 * np.pi * cutoff)
+        return 1 / (1 + tau / dt)
+    def __call__(self, x, t):
+        if self.t is None:
+            self.x, self.dx, self.t = x, 0.0, t
+            return x
+        dt = max(t - self.t, 1e-3)
+        a = self.alpha(self.dc, dt)
+        self.dx = a * ((x - self.x) / dt) + (1 - a) * self.dx
+        a = self.alpha(self.mc + self.beta * abs(self.dx), dt)
+        self.x = a * x + (1 - a) * self.x
+        self.t = t
+        return self.x
+
+fx, fy = OneEuro(), OneEuro()
+
+def move_cursor(ix, iy, t):
+    sx, sy = fx(ix, t), fy(iy, t)
+    nx = min(max((sx - MARGIN) / (1 - 2 * MARGIN), 0), 1)
+    ny = min(max((sy - MARGIN) / (1 - 2 * MARGIN), 0), 1)
+    tx = min(max(nx * SW, 5), SW - 5)
+    ty = min(max(ny * SH, 5), SH - 5)
+    pyautogui.moveTo(tx, ty)
+
+def get_features(L):
+    pts = np.array([[p.x, p.y] for p in L])
+    pts = pts - pts[0]
+    size = np.linalg.norm(pts[9]) or 1e-6
+    return (pts / size).flatten()
+
+model = joblib.load("models/gesture_model.joblib")
+model.set_params(n_jobs=1) # fast single-row prediction
+
+options = vision.HandLandmarkerOptions(
+    base_options=mp_python.BaseOptions(model_asset_path="models/hand_landmarker.task"),
+    running_mode=vision.RunningMode.VIDEO, num_hands=1,
+    min_hand_detection_confidence=0.7,
+    min_hand_presence_confidence=0.7,
+    min_tracking_confidence=0.6)
+detector = vision.HandLandmarker.create_from_options(options)
+
+cap = cv2.VideoCapture(0)
+cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+
+recent = deque(maxlen=5)
+final, prev_final = "no_action", "no_action"
+last_click, last_scroll_y = 0, None
+click_count, scroll_count, delays = 0, 0, []
+count_start = time.time()
+proc_ms = 0.0
+start, last = time.time(), time.time()
+
+while running:
+    ok, frame = cap.read()
+    if not ok:
+        break
+    t_frame = time.time()
+    frame = cv2.flip(frame, 1)
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+    t0 = time.time()
+    result = detector.detect_for_video(img, int((t0 - start) * 1000))
+
+    L = result.hand_landmarks[0] if result.hand_landmarks else None
+    text, color, label, raw, conf = "no hand", (0, 255, 255), "no_action", None, 0.0
+    if L:
+        probs = model.predict_proba([full_features(get_features(L))])[0]
+        best = probs.argmax()
+        raw, conf = model.classes_[best], probs[best]
+        text = f"{raw}  {conf:.2f}"
+        if conf >= MIN_CONF:
+            color, label = (0, 255, 0), raw
+        else:
+            color = (0, 0, 255)
+    proc_ms = proc_ms * 0.9 + (time.time() - t0) * 1000 * 0.1
+
+    # voting
+    recent.append(label)
+    c = Counter(recent)
+    if c["pinch"] >= PINCH_VOTES and label == "pinch":
+        final = "pinch"
+    else:
+        top, n = c.most_common(1)[0]
+        final = top if n >= VOTES else "no_action"
+
+    now = time.time()
+    if reset_counts:
+        click_count, scroll_count, delays = 0, 0, []
+        count_start = now
+        reset_counts = False
+
+    # actions
+    if control_on and L:
+        moving = final == "point" or (final == "no_action" and raw == "point" and conf >= MOVE_CONF)
+        if moving:
+            move_cursor(L[5].x, L[5].y, now)
+        if final == "pinch" and prev_final != "pinch" and now - last_click > CLICK_WAIT:
+            pyautogui.click()
+            last_click = now
+            click_count += 1
+            delays.append(time.time() - t_frame)
+        if final == "two_fingers":
+            if prev_final != "two_fingers":
+                scroll_count += 1
+            y = L[8].y
+            if last_scroll_y is not None:
+                dy = last_scroll_y - y
+                if abs(dy) > DEAD_ZONE:
+                    pyautogui.scroll(int(dy * SCROLL_GAIN))
+            last_scroll_y = y
+        else:
+            last_scroll_y = None
+    else:
+        last_scroll_y = None
+    prev_final = final
+
+    # status window (bigger)
+    fps = 1 / max(now - last, 1e-6)
+    last = now
+    mins = max((now - count_start) / 60, 1e-6)
+    show = cv2.resize(frame, (800, 600))
+    ctl = "CONTROL ON" if control_on else "CONTROL OFF (F10)"
+    cv2.putText(show, text, (10, 35), cv2.FONT_HERSHEY_SIMPLEX, 1, color, 2)
+    cv2.putText(show, f"final: {final}", (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
+    cv2.putText(show, ctl, (10, 100), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0) if control_on else (0, 0, 255), 2)
+    cv2.putText(show, f"clicks {click_count}  scrolls {scroll_count}  ({(click_count + scroll_count) / mins:.1f}/min)", (10, 130), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+    cv2.putText(show, f"FPS {fps:.0f}  proc {proc_ms:.0f} ms   F10 on/off  F8 reset  Esc quit", (10, 160), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+    cv2.imshow("gesture control", show)
+    cv2.waitKey(1)
+
+cap.release()
+cv2.destroyAllWindows()
+if delays:
+    print("clicks:", len(delays), "delay avg ms:", round(np.mean(delays) * 1000), "p95 ms:", round(np.percentile(delays, 95) * 1000))
