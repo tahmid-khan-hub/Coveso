@@ -15,6 +15,8 @@ PINCH_VOTES = 2 # click: 2 of last 5 frames
 CLICK_WAIT = 0.4
 MARGIN = 0.15
 SCROLL_GAIN, DEAD_ZONE = 1500, 0.003
+PINCH_BACK = 0.35 # on click, go back to where the pointer was this long ago
+PINCH_LOCK = 0.5 # pointer stops when thumb-index ratio is below this
 
 pyautogui.PAUSE = 0
 pyautogui.FAILSAFE = True
@@ -56,6 +58,8 @@ class OneEuro:
 
 fx, fy = OneEuro(), OneEuro()
 
+history = deque(maxlen=60) # (time, x, y) of the pointer
+
 def move_cursor(ix, iy, t):
     sx, sy = fx(ix, t), fy(iy, t)
     nx = min(max((sx - MARGIN) / (1 - 2 * MARGIN), 0), 1)
@@ -63,6 +67,14 @@ def move_cursor(ix, iy, t):
     tx = min(max(nx * SW, 5), SW - 5)
     ty = min(max(ny * SH, 5), SH - 5)
     pyautogui.moveTo(tx, ty)
+    history.append((t, tx, ty))
+
+def restore_old_position(now):
+    # the pointer slides while the fingers close, so go back a little
+    for t, x, y in history:
+        if now - t <= PINCH_BACK:
+            pyautogui.moveTo(x, y)
+            return
 
 def get_features(L):
     pts = np.array([[p.x, p.y] for p in L])
@@ -136,9 +148,12 @@ while running:
     # actions
     if control_on and L:
         moving = final == "point" or (final == "no_action" and raw == "point" and conf >= MOVE_CONF)
-        if moving:
+        hand = np.hypot(L[0].x - L[9].x, L[0].y - L[9].y) or 1e-6
+        pinch_ratio = np.hypot(L[4].x - L[8].x, L[4].y - L[8].y) / hand
+        if moving and pinch_ratio > PINCH_LOCK:
             move_cursor(L[5].x, L[5].y, now)
         if final == "pinch" and prev_final != "pinch" and now - last_click > CLICK_WAIT:
+            restore_old_position(now)
             pyautogui.click()
             last_click = now
             click_count += 1
