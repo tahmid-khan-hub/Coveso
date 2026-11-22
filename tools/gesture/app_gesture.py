@@ -1,4 +1,4 @@
-import cv2, time, joblib
+import cv2, time, joblib, sys, os
 import numpy as np
 import mediapipe as mp
 import pyautogui
@@ -7,6 +7,8 @@ from pynput import keyboard
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 from features import full_features
+
+RUN_NAME = sys.argv[1] if len(sys.argv) > 1 else "run1"
 
 MIN_CONF = 0.8 # click and scroll need this
 MOVE_CONF = 0.5 # moving the cursor is harmless, so lower
@@ -206,5 +208,18 @@ while running:
 
 cap.release()
 cv2.destroyAllWindows()
+
+secs = time.time() - count_start
+mins = max(secs / 60, 1e-6)
+lines = [
+    f"Model app test, run: {RUN_NAME}",
+    f"duration={secs:.0f}s  clicks={click_count} ({click_count / mins:.2f}/min)  "
+    f"scrolls={scroll_count} ({scroll_count / mins:.2f}/min)",
+    f"settings: MIN_CONF={MIN_CONF} PINCH_VOTES={PINCH_VOTES} VOTES={VOTES} DEAD_PX={DEAD_PX}",
+]
 if delays:
-    print("clicks:", len(delays), "delay avg ms:", round(np.mean(delays) * 1000), "p95 ms:", round(np.percentile(delays, 95) * 1000))
+    lines.append(f"click delay avg={np.mean(delays) * 1000:.0f} ms  " f"p95={np.percentile(delays, 95) * 1000:.0f} ms")
+os.makedirs("results", exist_ok=True)
+with open(f"results/model_{RUN_NAME}.txt", "w") as f:
+    f.write("\n".join(lines))
+print("\n".join(lines))
