@@ -27,15 +27,23 @@ control_on = False # starts OFF. Press F10 to turn on.
 running = True
 reset_counts = False
 
-def on_press(key):
-    global control_on, running, reset_counts
-    if key == keyboard.Key.f10:
-        control_on = not control_on
-    elif key == keyboard.Key.f8:
-        reset_counts = True
-    elif key == keyboard.Key.esc:
-        running = False
-keyboard.Listener(on_press=on_press).start()
+def toggle_control():
+    global control_on
+    control_on = not control_on
+
+def reset():
+    global reset_counts
+    reset_counts = True
+
+def quit_app():
+    global running
+    running = False
+
+keyboard.GlobalHotKeys({
+    "<f10>": toggle_control,
+    "<f8>": reset,
+    "<ctrl>+<shift>+q": quit_app,
+}).start()
 
 class OneEuro:
     def __init__(self, mincutoff=0.7, beta=5.0, dcutoff=1.0):
