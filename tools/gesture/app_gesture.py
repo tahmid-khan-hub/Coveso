@@ -172,10 +172,10 @@ while running:
             last_click = now
             click_count += 1
             delays.append(time.time() - t_frame)
-        if final == "two_fingers":
+        if final == "two_fingers" and raw == "two_fingers":
             if prev_final != "two_fingers":
                 scroll_count += 1
-            y = L[8].y
+            y = L[9].y # palm, steadier than the fingertip
             if last_scroll_y is not None:
                 dy = last_scroll_y - y
                 if abs(dy) > DEAD_ZONE:
