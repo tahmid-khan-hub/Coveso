@@ -13,7 +13,7 @@ MOVE_CONF = 0.5 # moving the cursor is harmless, so lower
 VOTES = 3 # scroll: 3 of last 5 frames
 PINCH_VOTES = 2 # click: 2 of last 5 frames
 CLICK_WAIT = 0.4
-MARGIN = 0.15
+MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM = 0.15, 0.20, 0.37
 SCROLL_GAIN, DEAD_ZONE = 1500, 0.003
 PINCH_BACK = 0.35 # on click, go back to where the pointer was this long ago
 PINCH_LOCK = 0.5 # pointer stops when thumb-index ratio is below this
@@ -62,8 +62,8 @@ history = deque(maxlen=60) # (time, x, y) of the pointer
 
 def move_cursor(ix, iy, t):
     sx, sy = fx(ix, t), fy(iy, t)
-    nx = min(max((sx - MARGIN) / (1 - 2 * MARGIN), 0), 1)
-    ny = min(max((sy - MARGIN) / (1 - 2 * MARGIN), 0), 1)
+    nx = min(max((sx - MARGIN_X) / (1 - 2 * MARGIN_X), 0), 1)
+    ny = min(max((sy - MARGIN_TOP) / (1 - MARGIN_TOP - MARGIN_BOTTOM), 0), 1)
     tx = min(max(nx * SW, 5), SW - 5)
     ty = min(max(ny * SH, 5), SH - 5)
     pyautogui.moveTo(tx, ty)
@@ -184,7 +184,10 @@ while running:
     cv2.putText(show, ctl, (10, 100), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0) if control_on else (0, 0, 255), 2)
     cv2.putText(show, f"clicks {click_count}  scrolls {scroll_count}  ({(click_count + scroll_count) / mins:.1f}/min)", (10, 130), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
     cv2.putText(show, f"FPS {fps:.0f}  proc {proc_ms:.0f} ms   F10 on/off  F8 reset  Esc quit", (10, 160), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+    if int(now) % 2 == 0 and int(now) != int(now - 1 / max(fps, 1)):
+        print(f"FPS {fps:.0f}")
     cv2.imshow("gesture control", show)
+    cv2.setWindowProperty("gesture control", cv2.WND_PROP_TOPMOST, 1)
     cv2.waitKey(1)
 
 cap.release()
