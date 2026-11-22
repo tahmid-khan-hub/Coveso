@@ -17,6 +17,7 @@ MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM = 0.15, 0.20, 0.37
 SCROLL_GAIN, DEAD_ZONE = 1500, 0.003
 PINCH_BACK = 0.35 # on click, go back to where the pointer was this long ago
 PINCH_LOCK = 0.5 # pointer stops when thumb-index ratio is below this
+DEAD_PX = 2 # ignore pointer moves smaller than this (pixels)
 
 pyautogui.PAUSE = 0
 pyautogui.FAILSAFE = True
@@ -60,14 +61,19 @@ fx, fy = OneEuro(), OneEuro()
 
 history = deque(maxlen=60) # (time, x, y) of the pointer
 
+cur_x, cur_y = SW / 2, SH / 2
+
 def move_cursor(ix, iy, t):
+    global cur_x, cur_y
     sx, sy = fx(ix, t), fy(iy, t)
     nx = min(max((sx - MARGIN_X) / (1 - 2 * MARGIN_X), 0), 1)
     ny = min(max((sy - MARGIN_TOP) / (1 - MARGIN_TOP - MARGIN_BOTTOM), 0), 1)
     tx = min(max(nx * SW, 5), SW - 5)
     ty = min(max(ny * SH, 5), SH - 5)
-    pyautogui.moveTo(tx, ty)
-    history.append((t, tx, ty))
+    if np.hypot(tx - cur_x, ty - cur_y) >= DEAD_PX:
+        cur_x, cur_y = tx, ty
+        pyautogui.moveTo(tx, ty)
+    history.append((t, cur_x, cur_y))
 
 def restore_old_position(now):
     # the pointer slides while the fingers close, so go back a little
