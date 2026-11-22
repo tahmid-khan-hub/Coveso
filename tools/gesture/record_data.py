@@ -3,18 +3,13 @@ import numpy as np
 import mediapipe as mp
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
+from features import get_features
 
 PERSON = sys.argv[1] if len(sys.argv) > 1 else "p01"
 SESSION = sys.argv[2] if len(sys.argv) > 2 else "s01"
 
 LABELS = {"1": "point", "2": "pinch", "3": "two_fingers", "4": "fist", "5": "no_action"}
 USE_MJPG = True
-
-def get_features(L):
-    pts = np.array([[p.x, p.y] for p in L]) # 21x2
-    pts = pts - pts[0] # wrist = origin
-    size = np.linalg.norm(pts[9]) or 1e-6 # hand size
-    return (pts / size).flatten() # 42 numbers
 
 options = vision.HandLandmarkerOptions(
     base_options=mp_python.BaseOptions(model_asset_path="models/hand_landmarker.task"),

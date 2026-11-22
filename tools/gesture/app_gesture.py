@@ -6,7 +6,7 @@ from collections import deque, Counter
 from pynput import keyboard
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
-from features import full_features
+from features import full_features, get_features
 
 RUN_NAME = sys.argv[1] if len(sys.argv) > 1 else "run1"
 
@@ -91,12 +91,6 @@ def restore_old_position(now):
         if now - t <= PINCH_BACK:
             pyautogui.moveTo(x, y)
             return
-
-def get_features(L):
-    pts = np.array([[p.x, p.y] for p in L])
-    pts = pts - pts[0]
-    size = np.linalg.norm(pts[9]) or 1e-6
-    return (pts / size).flatten()
 
 model = joblib.load("models/gesture_model.joblib")
 model.set_params(n_jobs=1) # fast single-row prediction

@@ -1,5 +1,11 @@
 import numpy as np
 
+def get_features(L):
+    pts = np.array([[p.x, p.y] for p in L]) # 21x2
+    pts = pts - pts[0] # wrist = origin
+    size = np.linalg.norm(pts[9]) or 1e-6 # hand size
+    return (pts / size).flatten() # 42 numbers
+
 def extra(X):
     P = X.reshape(-1, 21, 2)
     d = lambda a, b: np.linalg.norm(P[:, a] - P[:, b], axis=1)
