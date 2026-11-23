@@ -1,0 +1,4 @@
+Model app test, run: pinch_normal1
+duration=44s  clicks=20 (27.34/min)  scrolls=0 (0.00/min)
+settings: MIN_CONF=0.8 PINCH_VOTES=2 VOTES=3 DEAD_PX=2
+click delay avg=36 ms  p95=52 ms
