@@ -29,10 +29,12 @@ ACTIONS = {
     "previous slide":   lambda: pyautogui.press("left"),
     # media
     "play video":       lambda: pyautogui.press("playpause"),
-    "pause video":      lambda: pyautogui.press("playpause"),
+    "pause video":        lambda: pyautogui.press("playpause"),
     "volume up":        lambda: pyautogui.press("volumeup"),
     "volume down":      lambda: pyautogui.press("volumedown"),
     "mute":             lambda: pyautogui.press("volumemute"),
+    # mouse
+    "double click":       lambda: pyautogui.doubleClick(),
     # browser (round 1)
     "go back":          lambda: pyautogui.hotkey("alt", "left"),
     "go forward":       lambda: pyautogui.hotkey("alt", "right"),
@@ -53,7 +55,6 @@ ACTIONS = {
     # apps (round 2)
     "open chrome":      open_app("chrome"),
     "open notes":       open_app("notepad"),
-    "open calculator":  open_app("calc"),
     "open files":       open_app("explorer"),
     # system
     "take screenshot":  lambda: pyautogui.hotkey("win", "shift", "s"),

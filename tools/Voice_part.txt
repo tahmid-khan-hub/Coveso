@@ -28,6 +28,9 @@ Added 2 window commands (30 in total): switch window, show desktop. 30 is the to
 src/commands.py (updated)
 Now 30 commands (top of the 20-30 range). Added zoom in, zoom out, full screen, refresh page, switch window, show desktop. "start slides" and "end slides" were reworded to "start presentation" and "end presentation" because Vosk kept hearing them without the plural "s".
 
+src/commands.py (updated)
+Added "double click" (double-clicks at the cursor). Removed "open calculator" to stay at 30 commands. "play video" and "pause video" are kept as two natural phrases, but both press the same play/pause toggle key.
+
 NOTE: Vosk's grammar works on words, so it can output mixes like "full page" or "down mode". commands.py only runs exact matches, so these are ignored safely.
 
 src/state.py
@@ -70,3 +73,10 @@ What it does: runs voice and shows the panel on a black picture so you can watch
 
 src/state.py (changed)
 Added last_command. Written by commands.py when a command runs.
+
+src/state.py (changed)
+Added control_on (starts False, F10 turns gesture control on, same as app_gesture.py) and last_gesture. Both are written by the gesture part and shown on the status panel.
+
+tools/voice_accuracy.py
+Why: to measure voice accuracy properly (expected vs heard), for quiet and noise and several speakers.
+What it does: shows each command, you say it 5 times, and it saves speaker, condition, expected, heard and result (correct / wrong / missed) to results/voice_acc_CONDITION_SPEAKER.csv. No actions run. Commands under 80% are marked "weak". A 4th argument retests only some commands into a separate _retest file.

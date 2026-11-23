@@ -4,4 +4,6 @@ state = {
     "listening": False,
     "sleeping": False,
     "last_command": "",
+    "control_on": False,    # gesture control, starts OFF, F10 turns it on (gesture part)
+    "last_gesture": "",     # last gesture seen (gesture part)
 }
