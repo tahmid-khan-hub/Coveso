@@ -1,0 +1,4 @@
+Model app test, run: drag1
+duration=391s  clicks=33 (5.07/min)  scrolls=0 (0.00/min)  drags=31
+settings: MIN_CONF=0.8 PINCH_VOTES=2 VOTES=3 DEAD_PX=2 DRAG_TIME=0.35
+click delay avg=28 ms  p95=44 ms
