@@ -80,3 +80,9 @@ Added control_on (starts False, F10 turns gesture control on, same as app_gestur
 tools/voice_accuracy.py
 Why: to measure voice accuracy properly (expected vs heard), for quiet and noise and several speakers.
 What it does: shows each command, you say it 5 times, and it saves speaker, condition, expected, heard and result (correct / wrong / missed) to results/voice_acc_CONDITION_SPEAKER.csv. No actions run. Commands under 80% are marked "weak". A 4th argument retests only some commands into a separate _retest file.
+
+VOICE ACCURACY RESULTS
+quiet, s1 (Sajid): 147/150 = 98.0%. No weak commands (all at least 4/5).
+- zoom out (1st try) and full screen (1st try) were speaker errors: I said the previous command by habit. Without them: 147/148 = 99.3%.
+- video mode was once heard as "pause video mode": a real Vosk mix of words. Ignored safely because only exact matches run.
+File: results/voice_acc_quiet_s1.csv (not edited).
