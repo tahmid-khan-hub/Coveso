@@ -27,6 +27,14 @@ PINCH_LOCK = 0.5 # pointer stops when thumb-index ratio is below this
 DEAD_PX = 2 # ignore pointer moves smaller than this (pixels)
 DRAG_TIME = 0.35 # hold pinch longer than this = drag
 DRAG_RELEASE = 0.45 # while dragging, fingers more open than this = drop
+# modes (say "browser mode", "slides mode", "video mode" or press F7)
+MODES = ["browser", "slides", "video"]
+SWIPE_DIST = 0.08 # slides - move two fingers this far up/down = one slide
+SWIPE_WAIT = 0.6 # slides - wait between two slide changes
+VOL_STEP = 0.04 # video - move this far = one volume step
+VOL_WAIT = 0.25 # video- wait between two volume steps
+FIST_WAIT = 1.0 # video- wait between two play/pause
+FIST_MAX = 1.0 # video- a fist held longer than this is ignored (resting the chin)
 
 pyautogui.PAUSE = 0
 pyautogui.FAILSAFE = True
@@ -39,6 +47,11 @@ reset_counts = False
 def toggle_control():
     state["control_on"] = not state["control_on"]
     print("CONTROL:", "ON" if state["control_on"] else "OFF")
+
+def next_mode():
+    i = MODES.index(state["mode"]) if state["mode"] in MODES else 0
+    state["mode"] = MODES[(i + 1) % len(MODES)]
+    print("MODE:", state["mode"])
 
 def reset():
     global reset_counts
@@ -53,6 +66,7 @@ signal.signal(signal.SIGINT, lambda sig, frame: quit_app())
 
 # one keyboard listener for everything (voice uses own_hotkey=False)
 keyboard.GlobalHotKeys({
+    "<f7>": next_mode,
     "<f9>": toggle_listening,
     "<f10>": toggle_control,
     "<f8>": reset,
@@ -127,6 +141,8 @@ recent = deque(maxlen=5)
 final, prev_final = "no_action", "no_action"
 last_click, last_scroll_y = 0, None
 pinch_start, dragging, drag_count = None, False, 0
+swipe_y, last_swipe, last_fist, mode_actions = None, 0, 0, 0
+fist_start = None
 click_count, scroll_count, delays = 0, 0, []
 count_start = time.time()
 proc_ms = 0.0
@@ -170,6 +186,7 @@ while running:
     now = time.time()
     if reset_counts:
         click_count, scroll_count, drag_count, delays = 0, 0, 0, []
+        mode_actions = 0
         count_start = now
         reset_counts = False
 
@@ -207,18 +224,48 @@ while running:
         if moving and not dragging and pinch_ratio > PINCH_LOCK:
             move_cursor(L[5].x, L[5].y, now)
 
-        # scroll
+        # two fingers: scroll / slides / volume, depending on the mode
+        mode = state["mode"]
         if final == "two_fingers" and raw == "two_fingers":
             if prev_final != "two_fingers":
                 scroll_count += 1
             y = L[9].y # palm, steadier than the fingertip
-            if last_scroll_y is not None:
-                dy = last_scroll_y - y
-                if abs(dy) > DEAD_ZONE:
-                    pyautogui.scroll(int(dy * SCROLL_GAIN))
-            last_scroll_y = y
+            if mode == "browser":
+                if last_scroll_y is not None:
+                    dy = last_scroll_y - y
+                    if abs(dy) > DEAD_ZONE:
+                        pyautogui.scroll(int(dy * SCROLL_GAIN))
+                last_scroll_y = y
+            else:
+                if swipe_y is None: # two-finger move just started
+                    swipe_y = y
+                moved = swipe_y - y # + = hand went up
+                step = SWIPE_DIST if mode == "slides" else VOL_STEP
+                wait = SWIPE_WAIT if mode == "slides" else VOL_WAIT
+                if abs(moved) >= step and now - last_swipe > wait:
+                    up = moved > 0
+                    if mode == "slides":
+                        pyautogui.press("left" if up else "right") # up = previous, down = next
+                    else:
+                        pyautogui.press("volumeup" if up else "volumedown")
+                    mode_actions += 1
+                    last_swipe = now
+                    swipe_y = y # measure the next move from here
         else:
             last_scroll_y = None
+            swipe_y = None
+
+        # fist in video mode: a QUICK fist (close, then open again) = play/pause. a long fist (like resting the chin on the hand) does nothing. in other modes a fist just keeps the pointer still.
+        if final == "fist":
+            if fist_start is None: # fist just started
+                fist_start = now
+        elif fist_start is not None: # fist just ended
+            held = now - fist_start
+            if mode == "video" and held <= FIST_MAX and now - last_fist > FIST_WAIT:
+                pyautogui.press("playpause")
+                mode_actions += 1
+                last_fist = now
+            fist_start = None
     else:
         # hand lost or control off: never leave the button stuck
         if dragging:
@@ -226,6 +273,8 @@ while running:
             dragging = False
         pinch_start = None
         last_scroll_y = None
+        swipe_y = None
+        fist_start = None
     prev_final = final
 
     # status window (bigger)
@@ -238,9 +287,9 @@ while running:
     for line, col, size in [
         (text, color, 0.8),
         ("DRAGGING" if dragging else "", (255, 255, 0), 0.7),
-        (f"clicks {click_count}  drags {drag_count}  scrolls {scroll_count}", (255, 255, 0), 0.6),
+        (f"clicks {click_count}  drags {drag_count}  scrolls {scroll_count}  mode actions {mode_actions}", (255, 255, 0), 0.6),
         (f"FPS {fps:.0f}  proc {proc_ms:.0f} ms", (255, 255, 255), 0.5),
-        ("F10 gesture  F9 voice  F8 reset  Ctrl+Shift+Q quit", (255, 255, 255), 0.5),
+        ("F10 gesture  F9 voice  F7 mode  F8 reset  Ctrl+Shift+Q quit", (255, 255, 255), 0.5),
     ]:
         if line:
             cv2.putText(show, line, (10, y), cv2.FONT_HERSHEY_SIMPLEX, size, col, 2 if size > 0.5 else 1)
@@ -261,7 +310,7 @@ mins = max(secs / 60, 1e-6)
 lines = [
     f"Coveso app test, run: {RUN_NAME}",
     f"duration={secs:.0f}s  clicks={click_count} ({click_count / mins:.2f}/min)  "
-    f"scrolls={scroll_count} ({scroll_count / mins:.2f}/min)  drags={drag_count}",
+    f"scrolls={scroll_count} ({scroll_count / mins:.2f}/min)  drags={drag_count}  mode_actions={mode_actions}",
     f"settings: MIN_CONF={MIN_CONF} PINCH_VOTES={PINCH_VOTES} VOTES={VOTES} DEAD_PX={DEAD_PX} DRAG_TIME={DRAG_TIME} DRAG_RELEASE={DRAG_RELEASE}",
 ]
 if delays:
