@@ -34,7 +34,8 @@ SWIPE_WAIT = 0.6 # slides - wait between two slide changes
 VOL_STEP = 0.04 # video - move this far = one volume step
 VOL_WAIT = 0.25 # video- wait between two volume steps
 FIST_WAIT = 1.0 # video- wait between two play/pause
-FIST_MAX = 1.0 # video- a fist held longer than this is ignored (resting the chin)
+OPEN_RATIO = 1.3 # fingertip far from wrist (x hand size) = finger open
+OPEN_BEFORE = 1.0 # video- the hand must have been OPEN this recently before the fist
 
 pyautogui.PAUSE = 0
 pyautogui.FAILSAFE = True
@@ -118,6 +119,15 @@ def restore_old_position(now):
             pyautogui.moveTo(x, y)
             return
 
+def open_count(L):
+    # how many of the 4 fingertips are far from the wrist (= finger open)
+    hand = np.hypot(L[0].x - L[9].x, L[0].y - L[9].y) or 1e-6
+    n = 0
+    for tip in (8, 12, 16, 20):
+        if np.hypot(L[0].x - L[tip].x, L[0].y - L[tip].y) / hand > OPEN_RATIO:
+            n += 1
+    return n
+
 model = joblib.load("models/gesture_model.joblib")
 model.set_params(n_jobs=1) # fast single-row prediction
 
@@ -142,7 +152,7 @@ final, prev_final = "no_action", "no_action"
 last_click, last_scroll_y = 0, None
 pinch_start, dragging, drag_count = None, False, 0
 swipe_y, last_swipe, last_fist, mode_actions = None, 0, 0, 0
-fist_start = None
+last_open, open_n = 0, 0 # last time the hand was clearly open
 click_count, scroll_count, delays = 0, 0, []
 count_start = time.time()
 proc_ms = 0.0
@@ -171,6 +181,9 @@ while running:
         else:
             color = (0, 0, 255)
     proc_ms = proc_ms * 0.9 + (time.time() - t0) * 1000 * 0.1
+    open_n = open_count(L) if L else 0
+    if open_n >= 3:
+        last_open = t_frame
 
     # voting
     recent.append(label)
@@ -255,17 +268,12 @@ while running:
             last_scroll_y = None
             swipe_y = None
 
-        # fist in video mode: a QUICK fist (close, then open again) = play/pause. a long fist (like resting the chin on the hand) does nothing. in other modes a fist just keeps the pointer still.
-        if final == "fist":
-            if fist_start is None: # fist just started
-                fist_start = now
-        elif fist_start is not None: # fist just ended
-            held = now - fist_start
-            if mode == "video" and held <= FIST_MAX and now - last_fist > FIST_WAIT:
-                pyautogui.press("playpause")
-                mode_actions += 1
-                last_fist = now
-            fist_start = None
+        # fist in video mode: OPEN hand, then close it to a fist = play/pause. resting the chin or cheek: the hand was not open just before, so nothing happens. in other modes a fist just keeps the pointer still.
+        if (mode == "video" and final == "fist" and prev_final != "fist"
+                and now - last_open <= OPEN_BEFORE and now - last_fist > FIST_WAIT):
+            pyautogui.press("playpause")
+            mode_actions += 1
+            last_fist = now
     else:
         # hand lost or control off: never leave the button stuck
         if dragging:
@@ -274,7 +282,6 @@ while running:
         pinch_start = None
         last_scroll_y = None
         swipe_y = None
-        fist_start = None
     prev_final = final
 
     # status window (bigger)
@@ -288,7 +295,7 @@ while running:
         (text, color, 0.8),
         ("DRAGGING" if dragging else "", (255, 255, 0), 0.7),
         (f"clicks {click_count}  drags {drag_count}  scrolls {scroll_count}  mode actions {mode_actions}", (255, 255, 0), 0.6),
-        (f"FPS {fps:.0f}  proc {proc_ms:.0f} ms", (255, 255, 255), 0.5),
+        (f"FPS {fps:.0f}  proc {proc_ms:.0f} ms   open fingers {open_n}/4", (255, 255, 255), 0.5),
         ("F10 gesture  F9 voice  F7 mode  F8 reset  Ctrl+Shift+Q quit", (255, 255, 255), 0.5),
     ]:
         if line:
@@ -311,7 +318,7 @@ lines = [
     f"Coveso app test, run: {RUN_NAME}",
     f"duration={secs:.0f}s  clicks={click_count} ({click_count / mins:.2f}/min)  "
     f"scrolls={scroll_count} ({scroll_count / mins:.2f}/min)  drags={drag_count}  mode_actions={mode_actions}",
-    f"settings: MIN_CONF={MIN_CONF} PINCH_VOTES={PINCH_VOTES} VOTES={VOTES} DEAD_PX={DEAD_PX} DRAG_TIME={DRAG_TIME} DRAG_RELEASE={DRAG_RELEASE}",
+    f"settings: MIN_CONF={MIN_CONF} PINCH_VOTES={PINCH_VOTES} VOTES={VOTES} DEAD_PX={DEAD_PX} DRAG_TIME={DRAG_TIME} DRAG_RELEASE={DRAG_RELEASE} OPEN_RATIO={OPEN_RATIO} OPEN_BEFORE={OPEN_BEFORE}",
 ]
 if delays:
     lines.append(f"click delay avg={np.mean(delays) * 1000:.0f} ms  " f"p95={np.percentile(delays, 95) * 1000:.0f} ms")
