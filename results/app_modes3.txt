@@ -1,0 +1,4 @@
+Coveso app test, run: modes3
+duration=304s  clicks=24 (4.74/min)  scrolls=16 (3.16/min)  drags=2  mode_actions=156
+settings: MIN_CONF=0.8 PINCH_VOTES=2 VOTES=3 DEAD_PX=2 DRAG_TIME=0.35 DRAG_RELEASE=0.45
+click delay avg=27 ms  p95=35 ms

@@ -1,0 +1,4 @@
+Coveso app test, run: join1
+duration=309s  clicks=10 (1.94/min)  scrolls=3 (0.58/min)  drags=5
+settings: MIN_CONF=0.8 PINCH_VOTES=2 VOTES=3 DEAD_PX=2 DRAG_TIME=0.35 DRAG_RELEASE=0.45
+click delay avg=34 ms  p95=44 ms
