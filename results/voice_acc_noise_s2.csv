@@ -1,0 +1,151 @@
+speaker,condition,expected,heard,command,result
+s2,noise,scroll down,slide scroll down,scroll down,correct
+s2,noise,scroll down,scroll down,scroll down,correct
+s2,noise,scroll down,scroll down slides [unk],scroll down,correct
+s2,noise,scroll down,[unk] scroll down,scroll down,correct
+s2,noise,scroll down,out,,missed
+s2,noise,scroll up,[unk] [unk],,missed
+s2,noise,scroll up,scroll up,scroll up,correct
+s2,noise,scroll up,scroll up [unk],scroll up,correct
+s2,noise,scroll up,[unk] scroll up,scroll up,correct
+s2,noise,scroll up,scroll up,scroll up,correct
+s2,noise,next slide,next next [unk],,missed
+s2,noise,next slide,[unk] [unk] next slide,next slide,correct
+s2,noise,next slide,next slide,next slide,correct
+s2,noise,next slide,next notes [unk],,missed
+s2,noise,next slide,next switch,,missed
+s2,noise,previous slide,page [unk],,missed
+s2,noise,previous slide,show mute,mute,wrong
+s2,noise,previous slide,previous slides,,missed
+s2,noise,previous slide,[unk] previous slide,previous slide,correct
+s2,noise,previous slide,previous slide,previous slide,correct
+s2,noise,play video,down play video,play video,correct
+s2,noise,play video,play video,play video,correct
+s2,noise,play video,play video,play video,correct
+s2,noise,play video,play video,play video,correct
+s2,noise,play video,play video,play video,correct
+s2,noise,pause video,pause video [unk],pause video,correct
+s2,noise,pause video,pause video end scroll,pause video,correct
+s2,noise,pause video,pause video,pause video,correct
+s2,noise,pause video,pause video,pause video,correct
+s2,noise,pause video,pause video,pause video,correct
+s2,noise,volume up,volume up,volume up,correct
+s2,noise,volume up,next volume up,volume up,correct
+s2,noise,volume up,volume up,volume up,correct
+s2,noise,volume up,volume mode,,missed
+s2,noise,volume up,[unk] volume up,volume up,correct
+s2,noise,volume down,[unk] volume [unk],,missed
+s2,noise,volume down,notes volume down,volume down,correct
+s2,noise,volume down,[unk] volume down volume down,volume down,correct
+s2,noise,volume down,show video volume down,volume down,correct
+s2,noise,volume down,slide volume down,volume down,correct
+s2,noise,mute,-,,missed
+s2,noise,mute,-,,missed
+s2,noise,mute,mute,mute,correct
+s2,noise,mute,mute,mute,correct
+s2,noise,mute,mute,mute,correct
+s2,noise,double click,double click,double click,correct
+s2,noise,double click,double refresh page,refresh page,wrong
+s2,noise,double click,-,,missed
+s2,noise,double click,double notes,,missed
+s2,noise,double click,[unk] double click,double click,correct
+s2,noise,go back,notes mode,,missed
+s2,noise,go back,go back,go back,correct
+s2,noise,go back,go back,go back,correct
+s2,noise,go back,[unk] go back,go back,correct
+s2,noise,go back,next go back,go back,correct
+s2,noise,go forward,go forward [unk],go forward,correct
+s2,noise,go forward,out,,missed
+s2,noise,go forward,go,,missed
+s2,noise,go forward,[unk] go forward,go forward,correct
+s2,noise,go forward,go forward page,go forward,correct
+s2,noise,next tab,next tab,next tab,correct
+s2,noise,next tab,next tab,next tab,correct
+s2,noise,next tab,next down,,missed
+s2,noise,next tab,next tab,next tab,correct
+s2,noise,next tab,next tab,next tab,correct
+s2,noise,previous tab,next tab,next tab,wrong
+s2,noise,previous tab,previous tab [unk],previous tab,correct
+s2,noise,previous tab,previous tab,previous tab,correct
+s2,noise,previous tab,previous tab,previous tab,correct
+s2,noise,previous tab,previous tab,previous tab,correct
+s2,noise,zoom in,zoom in,zoom in,correct
+s2,noise,zoom in,zoom in,zoom in,correct
+s2,noise,zoom in,zoom in,zoom in,correct
+s2,noise,zoom in,zoom in,zoom in,correct
+s2,noise,zoom in,zoom in,zoom in,correct
+s2,noise,zoom out,zoom out,zoom out,correct
+s2,noise,zoom out,zoom out [unk],zoom out,correct
+s2,noise,zoom out,zoom out,zoom out,correct
+s2,noise,zoom out,[unk] chrome zoom out,zoom out,correct
+s2,noise,zoom out,zoom out,zoom out,correct
+s2,noise,full screen,full screen take out,full screen,correct
+s2,noise,full screen,tab open screen,,missed
+s2,noise,full screen,[unk] full screen,full screen,correct
+s2,noise,full screen,screen [unk],,missed
+s2,noise,full screen,full screen,full screen,correct
+s2,noise,refresh page,forward refresh previous slide,previous slide,wrong
+s2,noise,refresh page,refresh page,refresh page,correct
+s2,noise,refresh page,refresh page,refresh page,correct
+s2,noise,refresh page,refresh page,refresh page,correct
+s2,noise,refresh page,refresh page,refresh page,correct
+s2,noise,browser mode,browser mode,browser mode,correct
+s2,noise,browser mode,browser mode,browser mode,correct
+s2,noise,browser mode,browser mode,browser mode,correct
+s2,noise,browser mode,browser mode,browser mode,correct
+s2,noise,browser mode,browser mode,browser mode,correct
+s2,noise,slides mode,browser slides mode,slides mode,correct
+s2,noise,slides mode,slides mode,slides mode,correct
+s2,noise,slides mode,slides mode,slides mode,correct
+s2,noise,slides mode,slides mode,slides mode,correct
+s2,noise,slides mode,slides mode,slides mode,correct
+s2,noise,video mode,video mode,video mode,correct
+s2,noise,video mode,video,,missed
+s2,noise,video mode,window,,missed
+s2,noise,video mode,video mode,video mode,correct
+s2,noise,video mode,[unk] video mode,video mode,correct
+s2,noise,start presentation,start presentation show,start presentation,correct
+s2,noise,start presentation,start presentation,start presentation,correct
+s2,noise,start presentation,start presentation [unk],start presentation,correct
+s2,noise,start presentation,start presentation,start presentation,correct
+s2,noise,start presentation,start presentation [unk],start presentation,correct
+s2,noise,end presentation,end presentation [unk],end presentation,correct
+s2,noise,end presentation,presentation,,missed
+s2,noise,end presentation,end presentation [unk],end presentation,correct
+s2,noise,end presentation,presentation,,missed
+s2,noise,end presentation,presentation,,missed
+s2,noise,open chrome,end presentation open chrome,,missed
+s2,noise,open chrome,open chrome,open chrome,correct
+s2,noise,open chrome,[unk] open chrome,open chrome,correct
+s2,noise,open chrome,slide open chrome,open chrome,correct
+s2,noise,open chrome,open chrome,open chrome,correct
+s2,noise,open notes,open notes,open notes,correct
+s2,noise,open notes,open notes,open notes,correct
+s2,noise,open notes,open notes,open notes,correct
+s2,noise,open notes,open notes,open notes,correct
+s2,noise,open notes,open [unk],,missed
+s2,noise,open files,in,,missed
+s2,noise,open files,pause,,missed
+s2,noise,open files,open files,open files,correct
+s2,noise,open files,open files,open files,correct
+s2,noise,open files,open files,open files,correct
+s2,noise,take screenshot,take screenshot,take screenshot,correct
+s2,noise,take screenshot,take screenshot,take screenshot,correct
+s2,noise,take screenshot,take screenshot,take screenshot,correct
+s2,noise,take screenshot,take screenshot tab [unk],take screenshot,correct
+s2,noise,take screenshot,screenshot,,missed
+s2,noise,switch window,out,,missed
+s2,noise,switch window,files,,missed
+s2,noise,switch window,switch window,switch window,correct
+s2,noise,switch window,switch window,switch window,correct
+s2,noise,switch window,switch switch window,switch window,correct
+s2,noise,show desktop,in,,missed
+s2,noise,show desktop,[unk] show desktop,show desktop,correct
+s2,noise,show desktop,refresh show desktop,show desktop,correct
+s2,noise,show desktop,show desktop,show desktop,correct
+s2,noise,show desktop,show desktop,show desktop,correct
+s2,noise,stop listening,stop listening,stop listening,correct
+s2,noise,stop listening,stop listening,stop listening,correct
+s2,noise,stop listening,stop listening,stop listening,correct
+s2,noise,stop listening,stop listening,stop listening,correct
+s2,noise,stop listening,stop listening [unk],stop listening,correct
