@@ -2,7 +2,7 @@ import json, queue, csv, os, time, threading
 import sounddevice as sd
 from pynput import keyboard
 from vosk import Model, KaldiRecognizer, SetLogLevel
-from commands import COMMANDS, run_command
+from commands import COMMANDS, run_command, find_command
 from state import state
 
 SetLogLevel(-1)
@@ -47,15 +47,16 @@ def voice_loop(dry_run):
                 text = json.loads(rec.Result())["text"]
                 if not text:
                     continue
-                matched = text in COMMANDS
-                print("heard:", text, "->", "MATCH" if matched else "ignored")
-                writer.writerow([time.time(), text, matched])
+                cmd = find_command(text)       # one command, extra words allowed
+                print("heard:", text, "->", cmd if cmd else "ignored")
+                # columns: time, raw text, matched, command picked
+                writer.writerow([time.time(), text, cmd is not None, cmd or ""])
                 log.flush()
-                if matched:
-                    if not dry_run or text in SAFE_COMMANDS:
-                        run_command(text)
+                if cmd:
+                    if not dry_run or cmd in SAFE_COMMANDS:
+                        run_command(cmd)
                     else:
-                        state["last_command"] = text + " (dry run)"
+                        state["last_command"] = cmd + " (dry run)"
 
 
 def start_voice(dry_run=True, own_hotkey=True):

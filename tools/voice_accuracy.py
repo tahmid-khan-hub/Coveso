@@ -1,6 +1,6 @@
 # Voice accuracy test.
-# Shows each command, you say it, and it saves what you meant (expected)
-# and what Vosk heard. No actions are run.
+# Shows each command, you say it, and it saves what you meant (expected),
+# what Vosk heard, and which command the app would run. No actions are run.
 #
 # Run from the project root:
 #   python tools/voice_accuracy.py CONDITION SPEAKER
@@ -17,7 +17,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import sounddevice as sd
 from vosk import Model, KaldiRecognizer, SetLogLevel
-from commands import COMMANDS
+from commands import COMMANDS, find_command
 
 SetLogLevel(-1)
 CONDITION = sys.argv[1] if len(sys.argv) > 1 else "quiet"
@@ -74,33 +74,38 @@ with sd.RawInputStream(samplerate=16000, blocksize=4000, dtype="int16",
         for i in range(REPEATS):
             print(f"Say: '{cmd}'  ({i + 1}/{REPEATS})")
             heard = listen_once()
-            if heard == cmd:
+            found = find_command(heard)   # same rule as the app
+            if found == cmd:
                 result = "correct"
-            elif heard in COMMANDS:
-                result = "wrong"      # heard a different command
+            elif found:
+                result = "wrong"          # another command would run
             else:
-                result = "missed"     # nothing, [unk] or a broken phrase
+                result = "missed"         # nothing would run
             print("   heard:", heard, "->", result)
-            rows.append([SPEAKER, CONDITION, cmd, heard, result])
+            rows.append([SPEAKER, CONDITION, cmd, heard, found or "", result])
             time.sleep(0.5)
 
 os.makedirs("results", exist_ok=True)
 path = f"results/voice_acc_{CONDITION}_{SPEAKER}{SUFFIX}.csv"
 with open(path, "w", newline="") as f:
     w = csv.writer(f)
-    w.writerow(["speaker", "condition", "expected", "heard", "result"])
+    w.writerow(["speaker", "condition", "expected", "heard", "command", "result"])
     w.writerows(rows)
 
 # summary
 stats = defaultdict(lambda: [0, 0])
-for _, _, cmd, _, res in rows:
+wrong = 0
+for _, _, cmd, _, _, res in rows:
     stats[cmd][1] += 1
     if res == "correct":
         stats[cmd][0] += 1
+    elif res == "wrong":
+        wrong += 1
 print()
 for cmd, (ok, n) in stats.items():
     flag = "   <-- weak" if ok / n < 0.8 else ""
     print(f"{cmd:20s} {ok}/{n}{flag}")
 total = sum(s[0] for s in stats.values())
 print(f"overall: {total}/{len(rows)} = {total / len(rows):.1%}")
+print(f"wrong (another command would run): {wrong}/{len(rows)}")
 print("saved to", path)

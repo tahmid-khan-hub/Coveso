@@ -91,3 +91,15 @@ noise, s1 (Sajid), HARD noise: English podcast, phone at full volume, same dista
 Result: 77/150 = 51.3%. Only 1 wrong (go back -> mute), 72 missed (safe, nothing runs).
 Main cause: Vosk ends a phrase only at silence. Continuous background talking means no silence, so podcast words get attached to the command (e.g. "[unk] previous slide", "volume down pause"), and the exact-match rule rejects it.
 File: results/voice_acc_noise_s1.csv (not edited).
+
+src/commands.py (changed): find_command(text)
+Accepts a command even with extra words around it, but only if exactly ONE command is found (two or more = unclear = ignored). Used by voice.py and voice_accuracy.py, so the test measures what the app really does.
+Why: in noise, Vosk attaches background words to the command. Tested first on the saved results (tools/whatif_acc.py): hard noise 51.3% -> 82.0%, wrong 1 -> 3 out of 150. Quiet unchanged at 98.0%.
+
+src/voice.py (changed): uses find_command. voice_log.csv now has a 4th column with the command that was picked.
+
+tools/voice_accuracy.py (changed): uses find_command, saves a "command" column, and prints how many tries would have run a wrong command.
+
+tools/whatif_acc.py
+Why: to test a new matching rule on saved results before changing the app.
+What it does: re-scores a voice_acc CSV with the "one command inside extra words" rule and prints old vs new accuracy and any new wrong actions.
