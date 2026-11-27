@@ -86,3 +86,8 @@ quiet, s1 (Sajid): 147/150 = 98.0%. No weak commands (all at least 4/5).
 - zoom out (1st try) and full screen (1st try) were speaker errors: I said the previous command by habit. Without them: 147/148 = 99.3%.
 - video mode was once heard as "pause video mode": a real Vosk mix of words. Ignored safely because only exact matches run.
 File: results/voice_acc_quiet_s1.csv (not edited).
+
+noise, s1 (Sajid), HARD noise: English podcast, phone at full volume, same distance as the speaker (about 50 cm).
+Result: 77/150 = 51.3%. Only 1 wrong (go back -> mute), 72 missed (safe, nothing runs).
+Main cause: Vosk ends a phrase only at silence. Continuous background talking means no silence, so podcast words get attached to the command (e.g. "[unk] previous slide", "volume down pause"), and the exact-match rule rejects it.
+File: results/voice_acc_noise_s1.csv (not edited).

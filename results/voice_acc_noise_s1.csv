@@ -1,0 +1,151 @@
+speaker,condition,expected,heard,result
+s1,noise,scroll down,scroll down,correct
+s1,noise,scroll down,scroll down,correct
+s1,noise,scroll down,scroll down,correct
+s1,noise,scroll down,-,missed
+s1,noise,scroll down,down,missed
+s1,noise,scroll up,[unk] [unk],missed
+s1,noise,scroll up,zoom scroll up slide,missed
+s1,noise,scroll up,-,missed
+s1,noise,scroll up,up [unk],missed
+s1,noise,scroll up,[unk] next scroll up [unk],missed
+s1,noise,next slide,[unk] next slide [unk],missed
+s1,noise,next slide,[unk] next slides [unk],missed
+s1,noise,next slide,mute next slide take [unk],missed
+s1,noise,next slide,show [unk],missed
+s1,noise,next slide,pause,missed
+s1,noise,previous slide,next slide [unk],missed
+s1,noise,previous slide,[unk] previous slide go forward,missed
+s1,noise,previous slide,[unk] tab previous slide,missed
+s1,noise,previous slide,[unk] previous slide,missed
+s1,noise,previous slide,[unk] previous slide,missed
+s1,noise,play video,play video,correct
+s1,noise,play video,refresh play video,missed
+s1,noise,play video,play video pause,missed
+s1,noise,play video,play video listening,missed
+s1,noise,play video,[unk] play video,missed
+s1,noise,pause video,pause video,correct
+s1,noise,pause video,browser pause video [unk],missed
+s1,noise,pause video,pause video,correct
+s1,noise,pause video,[unk] pause video [unk],missed
+s1,noise,pause video,pause video,correct
+s1,noise,volume up,volume up,correct
+s1,noise,volume up,volume up,correct
+s1,noise,volume up,tab volume up,missed
+s1,noise,volume up,volume up,correct
+s1,noise,volume up,scroll,missed
+s1,noise,volume down,volume,missed
+s1,noise,volume down,take browser notes volume down,missed
+s1,noise,volume down,volume down pause,missed
+s1,noise,volume down,pause volume down,missed
+s1,noise,volume down,switch volume down,missed
+s1,noise,mute,[unk] mute,missed
+s1,noise,mute,zoom next mute,missed
+s1,noise,mute,[unk] mute,missed
+s1,noise,mute,mute,correct
+s1,noise,mute,mute,correct
+s1,noise,double click,double click,correct
+s1,noise,double click,double click,correct
+s1,noise,double click,double click,correct
+s1,noise,double click,double click slide [unk],missed
+s1,noise,double click,previous double click,missed
+s1,noise,go back,go back,correct
+s1,noise,go back,mute,wrong
+s1,noise,go back,go back notes,missed
+s1,noise,go back,go go back [unk],missed
+s1,noise,go back,go back [unk],missed
+s1,noise,go forward,notes browser mode forward,missed
+s1,noise,go forward,go forward,correct
+s1,noise,go forward,go forward,correct
+s1,noise,go forward,go forward,correct
+s1,noise,go forward,go forward,correct
+s1,noise,next tab,next tab,correct
+s1,noise,next tab,next tab,correct
+s1,noise,next tab,[unk] next tab,missed
+s1,noise,next tab,switch next tab,missed
+s1,noise,next tab,[unk] next tab page,missed
+s1,noise,previous tab,files previous tab,missed
+s1,noise,previous tab,down,missed
+s1,noise,previous tab,desktop,missed
+s1,noise,previous tab,previous tab,correct
+s1,noise,previous tab,previous tab,correct
+s1,noise,zoom in,zoom in,correct
+s1,noise,zoom in,zoom in,correct
+s1,noise,zoom in,zoom in,correct
+s1,noise,zoom in,zoom in,correct
+s1,noise,zoom in,zoom in,correct
+s1,noise,zoom out,zoom out,correct
+s1,noise,zoom out,zoom out,correct
+s1,noise,zoom out,notes,missed
+s1,noise,zoom out,zoom out [unk],missed
+s1,noise,zoom out,zoom out,correct
+s1,noise,full screen,start files,missed
+s1,noise,full screen,files,missed
+s1,noise,full screen,full screen,correct
+s1,noise,full screen,full screen,correct
+s1,noise,full screen,full screen,correct
+s1,noise,refresh page,refresh page,correct
+s1,noise,refresh page,start refresh page,missed
+s1,noise,refresh page,refresh page,correct
+s1,noise,refresh page,[unk] refresh page,missed
+s1,noise,refresh page,refresh page [unk],missed
+s1,noise,browser mode,browser mode [unk],missed
+s1,noise,browser mode,browser mode [unk],missed
+s1,noise,browser mode,[unk] files,missed
+s1,noise,browser mode,browser mode switch next,missed
+s1,noise,browser mode,browser mode show,missed
+s1,noise,slides mode,slides mode,correct
+s1,noise,slides mode,pause slides mode,missed
+s1,noise,slides mode,slides mode,correct
+s1,noise,slides mode,slides mode,correct
+s1,noise,slides mode,slides mode,correct
+s1,noise,video mode,video mode,correct
+s1,noise,video mode,notes,missed
+s1,noise,video mode,down presentation listening video mode,missed
+s1,noise,video mode,[unk] video mode,missed
+s1,noise,video mode,video mode,correct
+s1,noise,start presentation,start presentation,correct
+s1,noise,start presentation,start presentation,correct
+s1,noise,start presentation,start presentation,correct
+s1,noise,start presentation,start presentation,correct
+s1,noise,start presentation,start presentation,correct
+s1,noise,end presentation,end presentation,correct
+s1,noise,end presentation,end presentation,correct
+s1,noise,end presentation,end presentation,correct
+s1,noise,end presentation,end presentation,correct
+s1,noise,end presentation,screen,missed
+s1,noise,open chrome,[unk] open chrome,missed
+s1,noise,open chrome,open chrome,correct
+s1,noise,open chrome,open chrome,correct
+s1,noise,open chrome,open chrome,correct
+s1,noise,open chrome,open chrome,correct
+s1,noise,open notes,open notes,correct
+s1,noise,open notes,open notes,correct
+s1,noise,open notes,open notes,correct
+s1,noise,open notes,open notes,correct
+s1,noise,open notes,open notes,correct
+s1,noise,open files,open files,correct
+s1,noise,open files,open files,correct
+s1,noise,open files,open files,correct
+s1,noise,open files,open files,correct
+s1,noise,open files,open files,correct
+s1,noise,take screenshot,take screenshot,correct
+s1,noise,take screenshot,take screenshot,correct
+s1,noise,take screenshot,take screenshot,correct
+s1,noise,take screenshot,take screenshot window,missed
+s1,noise,take screenshot,[unk] take screenshot,missed
+s1,noise,switch window,switch window [unk],missed
+s1,noise,switch window,switch window,correct
+s1,noise,switch window,switch window chrome,missed
+s1,noise,switch window,listening switch window browser,missed
+s1,noise,switch window,switch window,correct
+s1,noise,show desktop,show desktop,correct
+s1,noise,show desktop,[unk] show desktop full screen,missed
+s1,noise,show desktop,show desktop,correct
+s1,noise,show desktop,next,missed
+s1,noise,show desktop,show back,missed
+s1,noise,stop listening,notes,missed
+s1,noise,stop listening,stop listening,correct
+s1,noise,stop listening,stop listening,correct
+s1,noise,stop listening,stop listening,correct
+s1,noise,stop listening,stop listening,correct
