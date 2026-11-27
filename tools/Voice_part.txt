@@ -110,3 +110,10 @@ Weak at 3/5: next slide, next tab, slides mode, open notes, open files. Not rewo
 File: results/voice_acc_noise_s1.csv
 
 Hard noise file renamed to results/voice_acc_hardnoise_s1.csv.
+
+quiet, s2 (laptop A): 145/150 = 96.7%, wrong 1/150 (scroll up -> scroll down, first try).
+File: results/voice_acc_quiet_s2.csv
+
+Pattern seen in 3 runs: the only "wrong" result comes on the FIRST try of a command, right after 5 tries of its opposite (zoom in -> zoom out for s1 quiet and noise, scroll down -> scroll up for s2 quiet). Likely a habit effect of the test order, not Vosk confusing the words. The test order is kept the same for all speakers so results stay comparable. Improvement for later: shuffle the command order.
+
+Speaker plan: s1 (Sajid) and s2 on laptop A. s3_lapB (Tahmid) on laptop B as a device check, so that result mixes speaker and microphone differences.
