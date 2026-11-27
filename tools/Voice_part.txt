@@ -103,3 +103,10 @@ tools/voice_accuracy.py (changed): uses find_command, saves a "command" column, 
 tools/whatif_acc.py
 Why: to test a new matching rule on saved results before changing the app.
 What it does: re-scores a voice_acc CSV with the "one command inside extra words" rule and prints old vs new accuracy and any new wrong actions.
+
+noise, s1 (Sajid), STANDARD noise: same English podcast, phone at half volume, about 2 m away.
+Result (with find_command): 131/150 = 87.3%, wrong 1/150 (zoom out -> zoom in, first try).
+Weak at 3/5: next slide, next tab, slides mode, open notes, open files. Not reworded yet: decide after speakers 2 and 3.
+File: results/voice_acc_noise_s1.csv
+
+Hard noise file renamed to results/voice_acc_hardnoise_s1.csv.
