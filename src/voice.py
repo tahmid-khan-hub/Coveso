@@ -4,6 +4,7 @@ from pynput import keyboard
 from vosk import Model, KaldiRecognizer, SetLogLevel
 from commands import COMMANDS, run_command, find_command
 from state import state
+from settings import load_settings
 
 SetLogLevel(-1)
 MODEL_PATH = "models/vosk-model-small-en-us-0.15"
@@ -48,6 +49,9 @@ def voice_loop(dry_run):
                 if not text:
                     continue
                 cmd = find_command(text)       # one command, extra words allowed
+                if cmd and cmd in load_settings()["disabled_commands"]:
+                    print("heard:", text, "->", cmd, "(disabled)")
+                    continue
                 print("heard:", text, "->", cmd if cmd else "ignored")
                 # columns: time, raw text, matched, command picked
                 writer.writerow([time.time(), text, cmd is not None, cmd or ""])
