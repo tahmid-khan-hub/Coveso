@@ -1,0 +1,4 @@
+Coveso app test, run: sleep1
+duration=399s  clicks=5 (0.75/min)  scrolls=2 (0.30/min)  drags=1  mode_actions=0  slept=197s
+settings: MIN_CONF=0.8 PINCH_VOTES=2 VOTES=3 DEAD_PX=2 DRAG_TIME=0.35 DRAG_RELEASE=0.45 OPEN_RATIO=1.3 OPEN_BEFORE=1.0 SLEEP_AFTER=3.0
+click delay avg=29 ms  p95=34 ms
