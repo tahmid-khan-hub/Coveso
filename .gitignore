@@ -16,3 +16,6 @@ Thumbs.db
 
 # voice test logs
 results/voice_log.csv
+
+config/
+runtime/
