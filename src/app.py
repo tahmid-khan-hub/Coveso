@@ -12,6 +12,8 @@ from features import full_features, get_features
 from state import state
 from voice import start_voice, toggle_listening
 from status import draw_status
+from settings import load_settings, settings_time
+from live_status import write_status
 
 RUN_NAME = sys.argv[1] if len(sys.argv) > 1 else "run1"
 
@@ -133,6 +135,35 @@ def open_count(L):
             n += 1
     return n
 
+def apply_settings():
+    # read config/settings.json and use the values
+    global MIN_CONF, PINCH_VOTES, VOTES, CLICK_WAIT, DRAG_TIME, DRAG_RELEASE
+    global SCROLL_GAIN, DEAD_PX, SLEEP_ENABLED, SLEEP_AFTER
+    s = load_settings()
+    MIN_CONF, PINCH_VOTES, VOTES = s["min_conf"], s["pinch_votes"], s["votes"]
+    CLICK_WAIT, DRAG_TIME, DRAG_RELEASE = s["click_wait"], s["drag_time"], s["drag_release"]
+    SCROLL_GAIN, DEAD_PX = s["scroll_gain"], s["dead_px"]
+    SLEEP_ENABLED, SLEEP_AFTER = s["sleep_enabled"], s["sleep_after"]
+    fx.mc = fy.mc = s["min_cutoff"]
+    fx.beta = fy.beta = s["beta"]
+    print("settings loaded")
+
+def send_status():
+    # what the dashboard Live tab shows
+    write_status({
+        "control_on": state["control_on"],
+        "mode": state["mode"],
+        "gesture": final if L else "no hand",
+        "conf": round(float(conf), 2),
+        "listening": state["listening"],
+        "last_command": state["last_command"],
+        "sleeping": state["sleeping"],
+        "fps": round(fps),
+        "clicks": click_count,
+        "drags": drag_count,
+        "scrolls": scroll_count,
+    })
+
 model = joblib.load("models/gesture_model.joblib")
 model.set_params(n_jobs=1) # fast single-row prediction
 
@@ -167,6 +198,9 @@ sleep_start, sleep_secs = None, 0.0 # how long the app slept (for the results)
 click_count, scroll_count, delays = 0, 0, []
 count_start = time.time()
 proc_ms = 0.0
+apply_settings()
+settings_mtime, last_settings_check = settings_time(), 0
+last_status, fps, conf, L = 0, 0.0, 0.0, None
 start, last = time.time(), time.time()
 
 while running:
@@ -183,6 +217,10 @@ while running:
         cv2.putText(show, "SLEEPING - show your hand to wake up", (10, 200), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (150, 150, 150), 2)
         cv2.imshow("Coveso", show)
         cv2.waitKey(1)
+        # keep the dashboard updated while sleeping
+        if t_frame - last_status >= 0.2: 
+            send_status()
+            last_status = t_frame
         continue
     last_check = t_frame
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -322,6 +360,16 @@ while running:
     # status window (bigger)
     fps = 1 / max(now - last, 1e-6)
     last = now
+    # dashboard- send live status 5 times a second, reload settings when saved
+    if now - last_status >= 0.2:
+        send_status()
+        last_status = now
+    if now - last_settings_check >= 1.0:
+        last_settings_check = now
+        t = settings_time()
+        if t != settings_mtime:
+            settings_mtime = t
+            apply_settings()
     mins = max((now - count_start) / 60, 1e-6)
     show = cv2.resize(frame, (800, 600))
     draw_status(show) # control, mode, voice, last command, gesture
