@@ -37,6 +37,11 @@ FIST_WAIT = 1.0 # video- wait between two play/pause
 OPEN_RATIO = 1.3 # fingertip far from wrist (x hand size) = finger open
 OPEN_BEFORE = 1.0 # video- the hand must have been OPEN this recently before the fist
 
+# sleep mode- no hand for a while = look for a hand only a few times a second
+SLEEP_ENABLED = True
+SLEEP_AFTER = 3.0 # seconds with no hand before sleeping
+SLEEP_CHECK = 0.33 # while sleeping, look for a hand every this many seconds (about 3 times a second)
+
 pyautogui.PAUSE = 0
 pyautogui.FAILSAFE = True
 SW, SH = pyautogui.size()
@@ -143,6 +148,9 @@ cap = cv2.VideoCapture(0)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+cv2.namedWindow("Coveso", cv2.WINDOW_NORMAL)
+cv2.resizeWindow("Coveso", 480, 360)
+cv2.moveWindow("Coveso", SW - 490, 10) # top-right corner
 
 # voice runs in a background thread and really runs the commands
 start_voice(dry_run=False, own_hotkey=False)
@@ -153,6 +161,9 @@ last_click, last_scroll_y = 0, None
 pinch_start, dragging, drag_count = None, False, 0
 swipe_y, last_swipe, last_fist, mode_actions = None, 0, 0, 0
 last_open, open_n = 0, 0 # last time the hand was clearly open
+state["sleeping"] = False
+last_hand, last_check = time.time(), 0
+sleep_start, sleep_secs = None, 0.0 # how long the app slept (for the results)
 click_count, scroll_count, delays = 0, 0, []
 count_start = time.time()
 proc_ms = 0.0
@@ -164,6 +175,16 @@ while running:
         break
     t_frame = time.time()
     frame = cv2.flip(frame, 1)
+
+    # sleep mode- skip the hand search on most frames, just keep the window alive
+    if state["sleeping"] and t_frame - last_check < SLEEP_CHECK:
+        show = cv2.resize(frame, (800, 600))
+        draw_status(show)
+        cv2.putText(show, "SLEEPING - show your hand to wake up", (10, 200), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (150, 150, 150), 2)
+        cv2.imshow("Coveso", show)
+        cv2.waitKey(1)
+        continue
+    last_check = t_frame
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
     img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
     t0 = time.time()
@@ -182,6 +203,18 @@ while running:
             color = (0, 0, 255)
     proc_ms = proc_ms * 0.9 + (time.time() - t0) * 1000 * 0.1
     open_n = open_count(L) if L else 0
+
+    # sleep / wake
+    if L:
+        last_hand = t_frame
+        if state["sleeping"]:
+            state["sleeping"] = False
+            sleep_secs += t_frame - sleep_start
+            print("AWAKE")
+    elif SLEEP_ENABLED and not state["sleeping"] and t_frame - last_hand > SLEEP_AFTER:
+        state["sleeping"] = True
+        sleep_start = t_frame
+        print("SLEEPING")
     if open_n >= 3:
         last_open = t_frame
 
@@ -268,7 +301,9 @@ while running:
             last_scroll_y = None
             swipe_y = None
 
-        # fist in video mode: OPEN hand, then close it to a fist = play/pause. resting the chin or cheek: the hand was not open just before, so nothing happens. in other modes a fist just keeps the pointer still.
+        # fist in video mode: OPEN hand, then close it to a fist = play/pause.
+        # resting the chin or cheek: the hand was not open just before, so nothing happens.
+        # in other modes a fist just keeps the pointer still.
         if (mode == "video" and final == "fist" and prev_final != "fist"
                 and now - last_open <= OPEN_BEFORE and now - last_fist > FIST_WAIT):
             pyautogui.press("playpause")
@@ -291,13 +326,17 @@ while running:
     show = cv2.resize(frame, (800, 600))
     draw_status(show) # control, mode, voice, last command, gesture
     y = 200
-    for line, col, size in [
-        (text, color, 0.8),
-        ("DRAGGING" if dragging else "", (255, 255, 0), 0.7),
-        (f"clicks {click_count}  drags {drag_count}  scrolls {scroll_count}  mode actions {mode_actions}", (255, 255, 0), 0.6),
-        (f"FPS {fps:.0f}  proc {proc_ms:.0f} ms   open fingers {open_n}/4", (255, 255, 255), 0.5),
-        ("F10 gesture  F9 voice  F7 mode  F8 reset  Ctrl+Shift+Q quit", (255, 255, 255), 0.5),
-    ]:
+    if state["sleeping"]: # same text as the skipped frames, so it does not blink
+        rows = [("SLEEPING - show your hand to wake up", (150, 150, 150), 0.8)]
+    else:
+        rows = [
+            (text, color, 0.8),
+            ("DRAGGING" if dragging else "", (255, 255, 0), 0.7),
+            (f"clicks {click_count}  drags {drag_count}  scrolls {scroll_count}  mode actions {mode_actions}", (255, 255, 0), 0.6),
+            (f"FPS {fps:.0f}  proc {proc_ms:.0f} ms   open fingers {open_n}/4", (255, 255, 255), 0.5),
+            ("F10 gesture  F9 voice  F7 mode  F8 reset  Ctrl+Shift+Q quit", (255, 255, 255), 0.5),
+        ]
+    for line, col, size in rows:
         if line:
             cv2.putText(show, line, (10, y), cv2.FONT_HERSHEY_SIMPLEX, size, col, 2 if size > 0.5 else 1)
             y += 30
@@ -309,6 +348,8 @@ while running:
 
 if dragging:
     pyautogui.mouseUp()
+if state["sleeping"] and sleep_start:
+    sleep_secs += time.time() - sleep_start
 cap.release()
 cv2.destroyAllWindows()
 
@@ -317,8 +358,8 @@ mins = max(secs / 60, 1e-6)
 lines = [
     f"Coveso app test, run: {RUN_NAME}",
     f"duration={secs:.0f}s  clicks={click_count} ({click_count / mins:.2f}/min)  "
-    f"scrolls={scroll_count} ({scroll_count / mins:.2f}/min)  drags={drag_count}  mode_actions={mode_actions}",
-    f"settings: MIN_CONF={MIN_CONF} PINCH_VOTES={PINCH_VOTES} VOTES={VOTES} DEAD_PX={DEAD_PX} DRAG_TIME={DRAG_TIME} DRAG_RELEASE={DRAG_RELEASE} OPEN_RATIO={OPEN_RATIO} OPEN_BEFORE={OPEN_BEFORE}",
+    f"scrolls={scroll_count} ({scroll_count / mins:.2f}/min)  drags={drag_count}  mode_actions={mode_actions}  slept={sleep_secs:.0f}s",
+    f"settings: MIN_CONF={MIN_CONF} PINCH_VOTES={PINCH_VOTES} VOTES={VOTES} DEAD_PX={DEAD_PX} DRAG_TIME={DRAG_TIME} DRAG_RELEASE={DRAG_RELEASE} OPEN_RATIO={OPEN_RATIO} OPEN_BEFORE={OPEN_BEFORE} SLEEP_AFTER={SLEEP_AFTER}",
 ]
 if delays:
     lines.append(f"click delay avg={np.mean(delays) * 1000:.0f} ms  " f"p95={np.percentile(delays, 95) * 1000:.0f} ms")
