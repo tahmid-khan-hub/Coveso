@@ -11,6 +11,7 @@ MODEL_PATH = "models/vosk-model-small-en-us-0.15"
 LOG_PATH = "results/voice_log.csv"
 DEVICE = 1
 SAFE_COMMANDS = {"stop listening", "browser mode", "slides mode", "video mode"}
+ALWAYS_ON = {"stop listening"}   # can never be disabled, so the mic can always be stopped
 
 
 def toggle_listening():
@@ -49,13 +50,16 @@ def voice_loop(dry_run):
                 if not text:
                     continue
                 cmd = find_command(text)       # one command, extra words allowed
-                if cmd and cmd in load_settings()["disabled_commands"]:
-                    print("heard:", text, "->", cmd, "(disabled)")
-                    continue
-                print("heard:", text, "->", cmd if cmd else "ignored")
+                # log every phrase heard, including disabled ones
                 # columns: time, raw text, matched, command picked
                 writer.writerow([time.time(), text, cmd is not None, cmd or ""])
                 log.flush()
+                # commands turned off in the dashboard are heard but not run
+                if (cmd and cmd not in ALWAYS_ON
+                        and cmd in load_settings()["disabled_commands"]):
+                    print("heard:", text, "->", cmd, "(disabled)")
+                    continue
+                print("heard:", text, "->", cmd if cmd else "ignored")
                 if cmd:
                     if not dry_run or cmd in SAFE_COMMANDS:
                         run_command(cmd)
