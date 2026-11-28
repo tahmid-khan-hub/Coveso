@@ -1,0 +1,4 @@
+Coveso app test, run: dash2
+duration=1294s  clicks=4 (0.19/min)  scrolls=42 (1.95/min)  drags=3  mode_actions=0  slept=644s
+settings: MIN_CONF=0.8 PINCH_VOTES=2 VOTES=3 DEAD_PX=2 DRAG_TIME=0.35 DRAG_RELEASE=0.45 OPEN_RATIO=1.3 OPEN_BEFORE=1.0 SLEEP_AFTER=3.0
+click delay avg=72 ms  p95=100 ms
