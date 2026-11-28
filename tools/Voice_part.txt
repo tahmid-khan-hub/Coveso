@@ -124,3 +124,12 @@ Three of the four wrong come from find_command picking a command from background
 Short first words ("end", "open", "next") are often lost in noise.
 Weak for both s1 and s2 in noise: next slide, open files. Decide on rewording after s3_lapB.
 File: results/voice_acc_noise_s2.csv
+
+quiet and noise, s3_lapB (Tahmid, laptop B): quiet 150/150 = 100%, 0 wrong. Noise 139/150 = 92.7%, 0 wrong. Weak in noise: zoom in 2/5.
+Files: results/voice_acc_quiet_s3_lapB.csv, results/voice_acc_noise_s3_lapB.csv (laptop B: result mixes speaker and microphone).
+
+FINAL VOICE ACCURACY (3 speakers, 30 commands, 5 tries each):
+Quiet: 442/450 = 98.2%, wrong 3/450.
+Standard noise (podcast, phone at half volume, 2 m): 384/450 = 85.3%, wrong 5/450 = 1.1%.
+Hard noise (s1 only, full volume, same distance): 82.0% with find_command (51.3% with exact match).
+Decision: no command was weak for all three speakers, so all 30 are kept unchanged.
