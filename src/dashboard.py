@@ -30,19 +30,43 @@ LIVE_CARDS = [
     ("last_command", "Last voice command"),
     ("fps", "FPS"),
     ("counts", "Clicks / drags / scrolls"),
+    ("uptime", "Running for"),
+    ("rates", "Per minute (clicks / scrolls)"),
 ]
+
+# live tab shortcut card
+HOTKEYS = [
+    ("F10", "Gesture control on / off"),
+    ("F9", "Voice on / off"),
+    ("F7", "Next mode"),
+    ("F8", "Reset counts"),
+    ("Ctrl+Shift+Q", "Quit the app"),
+]
+
+def fmt_time(secs):
+    secs = int(secs)
+    h, rest = divmod(secs, 3600)
+    m, sec = divmod(rest, 60)
+    if h:
+        return f"{h} h {m} min"
+    if m:
+        return f"{m} min {sec} s"
+    return f"{sec} s"
 
 
 class Dashboard(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Coveso Dashboard")
-        self.geometry("780x640")
-        self.minsize(720, 600)
+        self.geometry("780x760")
+        self.minsize(720, 700)
         # not "always on top": a pinch-click over the dashboard would click it
         setup_style(self)
         self.vars = {}  # settings key -> tkinter variable
         self.min_conf = load_settings()["min_conf"]  # read once, updated on Save
+        self.run_start = None # when the dashboard first saw the app running
+        self.rate_start = None # start time for the per-minute numbers
+        self.base_counts = (0, 0) # clicks, scrolls at rate_start
 
         self.build_header()
         tabs = ttk.Notebook(self)
@@ -85,7 +109,14 @@ class Dashboard(tk.Tk):
             self.live[key] = lbl
         self.live_tab.columnconfigure(0, weight=1)
         self.live_tab.columnconfigure(1, weight=1)
-        tk.Label(self.live_tab, text="F10 gestures   F9 voice   F7 mode   F8 reset   Ctrl+Shift+Q quit", bg=BG, fg=MUTED, font=(FONT, 9)).grid(row=4, column=0, columnspan=2, sticky="w",  padx=8, pady=(8, 0))
+
+        # keyboard shortcuts card
+        outer, body = card(self.live_tab, "Keyboard shortcuts")
+        outer.grid(row=(len(LIVE_CARDS) + 1) // 2, column=0, columnspan=2, sticky="nsew", padx=6, pady=6)
+        for i, (key, what) in enumerate(HOTKEYS):
+            r, c = i // 2, (i % 2) * 2
+            tk.Label(body, text=f" {key} ", bg=LIGHT, fg=TEXT, font=(FONT, 10, "bold")).grid(row=r, column=c, sticky="w", padx=(0, 8), pady=3)
+            tk.Label(body, text=what, bg=CARD, fg=TEXT, font=(FONT, 10)).grid(row=r, column=c + 1, sticky="w", padx=(0, 30), pady=3)
 
     def show(self, key, text, color=TEXT):
         self.live[key].config(text=text, fg=color)
@@ -103,8 +134,18 @@ class Dashboard(tk.Tk):
             pill(self.app_pill, "NOT RUNNING", RED)
             for key in self.live:
                 self.show(key, "-", GREY)
+            self.run_start = None
             return
         pill(self.app_pill, "RUNNING", GREEN)
+        now = time.time()
+        clicks, scrolls = s.get("clicks", 0), s.get("scrolls", 0)
+        if self.run_start is None: # app just started 
+            self.run_start = self.rate_start = now
+            self.base_counts = (clicks, scrolls)
+        if clicks < self.base_counts[0] or scrolls < self.base_counts[1]: # F8 reset the counts
+            self.rate_start = now
+            self.base_counts = (clicks, scrolls)
+
         on = s.get("control_on", False)
         self.show("control_on", "ON" if on else "OFF  (press F10)", GREEN if on else RED)
         lis = s.get("listening", False)
@@ -117,7 +158,15 @@ class Dashboard(tk.Tk):
         self.show("last_command", s.get("last_command") or "-")
         fps = s.get("fps", 0) or 0
         self.show("fps", str(fps), GREEN if fps >= 20 else AMBER)
-        self.show("counts", f'{s.get("clicks", 0)}  /  {s.get("drags", 0)}  /  {s.get("scrolls", 0)}')
+        self.show("counts", f'{clicks}  /  {s.get("drags", 0)}  /  {scrolls}')
+        self.show("uptime", fmt_time(now - self.run_start), BLUE)
+        mins = (now - self.rate_start) / 60
+        if mins < 0.25:# wait 15s so the numbers make sense
+            self.show("rates", "measuring...", GREY)
+        else:
+            c = (clicks - self.base_counts[0]) / mins
+            sc = (scrolls - self.base_counts[1]) / mins
+            self.show("rates", f"{c:.1f}  /  {sc:.1f}")
 
     # settings tab
     def build_settings(self):
