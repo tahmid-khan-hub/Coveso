@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 sys.path.append(os.path.dirname(__file__))
 from live_status import read_status
+from dash_theme import setup_style, card, pill, CARD, TEXT, MUTED, BLUE, GREY, FONT
 
 MODES = ["browser", "slides", "video"]
 ROWS = [
@@ -24,31 +25,41 @@ NOTES = [
 
 
 def build_gestures_tab(parent):
-    ttk.Label(parent, text="What each gesture does", font=("Segoe UI", 12, "bold")).pack(anchor="w")
-    cur = tk.Label(parent, text="Current mode: -", font=("Segoe UI", 11, "bold"))
-    cur.pack(anchor="w", pady=(4, 8))
+    outer, body = card(parent, "What each gesture does")
+    outer.pack(fill="x", padx=6, pady=6)
+
+    top = tk.Frame(body, bg=CARD)
+    top.pack(fill="x", pady=(0, 8))
+    tk.Label(top, text="Current mode:", bg=CARD, fg=TEXT, font=(FONT, 10)).pack(side="left")
+    cur = tk.Label(top, font=(FONT, 10, "bold"), pady=2)
+    cur.pack(side="left", padx=8)
+    pill(cur, "app not running", GREY)
 
     cols = ("gesture", "browser", "slides", "video")
-    table = ttk.Treeview(parent, columns=cols, show="headings", height=len(ROWS))
-    for c, w in zip(cols, (140, 110, 110, 110)):
+    table = ttk.Treeview(body, columns=cols, show="headings", height=len(ROWS))
+    for c, w in zip(cols, (170, 150, 150, 150)):
         table.heading(c, text=c.capitalize())
         table.column(c, width=w, anchor="w")
-    for r in ROWS:
-        table.insert("", "end", values=r)
+    for i, r in enumerate(ROWS):
+        table.insert("", "end", values=r, tags=("odd" if i % 2 else "even",))
+    table.tag_configure("odd", background="#F8FAFC")
     table.pack(fill="x")
 
+    outer2, body2 = card(parent, "How to use")
+    outer2.pack(fill="x", padx=6, pady=6)
     for n in NOTES:
-        ttk.Label(parent, text=n, wraplength=460, justify="left").pack(anchor="w", pady=2)
+        tk.Label(body2, text="•  " + n, bg=CARD, fg=TEXT, font=(FONT, 10), wraplength=660, justify="left").pack(anchor="w", pady=2)
 
     def refresh():
+        # mark the mode the app is in right now
         s = read_status()
         if s and time.time() - s.get("time", 0) <= 2:
             mode = s.get("mode", "-")
-            cur.config(text=f"Current mode: {mode}", fg="#1a7f37")
+            pill(cur, mode.capitalize(), BLUE)
             for m in MODES:
-                table.heading(m, text=f"> {m.capitalize()} <" if m == mode else m.capitalize())
+                table.heading(m, text=f"▶ {m.capitalize()}" if m == mode else m.capitalize())
         else:
-            cur.config(text="Current mode: app not running", fg="#777777")
+            pill(cur, "app not running", GREY)
             for m in MODES:
                 table.heading(m, text=m.capitalize())
         parent.after(500, refresh)
@@ -59,7 +70,8 @@ def build_gestures_tab(parent):
 if __name__ == "__main__":
     root = tk.Tk()
     root.title("Gestures tab test")
-    root.geometry("520x420")
+    root.geometry("760x560")
+    setup_style(root)
     frame = ttk.Frame(root, padding=12)
     frame.pack(fill="both", expand=True)
     build_gestures_tab(frame)
