@@ -1,6 +1,3 @@
-# Coveso dashboard: Live, Settings, Gestures and Voice tabs.
-# Run from the project root:  python src/dashboard.py
-# Works with the real app (python src/app.py) or with python tools/fake_status.py
 import sys, os, time
 import tkinter as tk
 from tkinter import ttk
@@ -9,9 +6,9 @@ from settings import load_settings, save_settings, DEFAULTS
 from live_status import read_status
 from dash_gestures import build_gestures_tab
 from dash_voice import build_voice_tab
+from dash_theme import (setup_style, card, button, pill, BG, CARD, TEXT, MUTED, NAVY, BLUE, GREEN, RED, AMBER, GREY, LIGHT, FONT)
 
 REFRESH_MS = 200  # update the Live tab 5 times a second
-GREEN, RED, GREY, BLACK = "#1a7f37", "#c62828", "#777777", "#000000"
 
 # Settings tab: (key, name, low, high, step, help text)
 SLIDERS = [
@@ -23,26 +20,41 @@ SLIDERS = [
     ("sleep_after", "Sleep after (s)", 1, 10, 0.5, "No hand this long = sleep"),
 ]
 
+# Live tab cards- shown in 2 columns
+LIVE_CARDS = [
+    ("control_on", "Gesture control"),
+    ("listening", "Voice"),
+    ("mode", "Mode"),
+    ("sleeping", "Sleep"),
+    ("gesture", "Gesture"),
+    ("last_command", "Last voice command"),
+    ("fps", "FPS"),
+    ("counts", "Clicks / drags / scrolls"),
+]
+
 
 class Dashboard(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Coveso Dashboard")
-        self.geometry("540x560")
+        self.geometry("780x640")
+        self.minsize(720, 600)
         # not "always on top": a pinch-click over the dashboard would click it
+        setup_style(self)
         self.vars = {}  # settings key -> tkinter variable
         self.min_conf = load_settings()["min_conf"]  # read once, updated on Save
 
+        self.build_header()
         tabs = ttk.Notebook(self)
-        tabs.pack(fill="both", expand=True)
-        self.live_tab = ttk.Frame(tabs, padding=12)
-        self.settings_tab = ttk.Frame(tabs, padding=12)
-        self.gestures_tab = ttk.Frame(tabs, padding=12)
-        self.voice_tab = ttk.Frame(tabs, padding=12)
-        tabs.add(self.live_tab, text="Live")
-        tabs.add(self.settings_tab, text="Settings")
-        tabs.add(self.gestures_tab, text="Gestures")
-        tabs.add(self.voice_tab, text="Voice")
+        tabs.pack(fill="both", expand=True, padx=12, pady=(10, 12))
+        self.live_tab = ttk.Frame(tabs, padding=10)
+        self.settings_tab = ttk.Frame(tabs, padding=10)
+        self.gestures_tab = ttk.Frame(tabs, padding=10)
+        self.voice_tab = ttk.Frame(tabs, padding=10)
+        tabs.add(self.live_tab, text="  Live  ")
+        tabs.add(self.settings_tab, text="  Settings  ")
+        tabs.add(self.gestures_tab, text="  Gestures  ")
+        tabs.add(self.voice_tab, text="  Voice  ")
 
         self.build_live()
         self.build_settings()
@@ -50,30 +62,32 @@ class Dashboard(tk.Tk):
         build_voice_tab(self.voice_tab)
         self.refresh()
 
-    # ---------- Live tab ----------
-    def build_live(self):
-        rows = [
-            ("app", "App"),
-            ("control_on", "Gesture control"),
-            ("mode", "Mode"),
-            ("gesture", "Gesture"),
-            ("listening", "Voice"),
-            ("last_command", "Last command"),
-            ("sleeping", "Sleep"),
-            ("fps", "FPS"),
-            ("counts", "Clicks / drags / scrolls"),
-        ]
-        self.live = {}
-        for i, (key, name) in enumerate(rows):
-            tk.Label(self.live_tab, text=name + ":", font=("Segoe UI", 12)).grid(
-                row=i, column=0, sticky="w", pady=5)
-            lbl = tk.Label(self.live_tab, text="-", font=("Segoe UI", 12, "bold"))
-            lbl.grid(row=i, column=1, sticky="w", padx=12, pady=5)
-            self.live[key] = lbl
-        tk.Label(self.live_tab, text="F10 gestures   F9 voice   F7 mode   Ctrl+Shift+Q quit",
-                 fg=GREY).grid(row=len(rows), column=0, columnspan=2, sticky="w", pady=(15, 0))
+    # header 
+    def build_header(self):
+        header = tk.Frame(self, bg=NAVY, padx=20, pady=14)
+        header.pack(fill="x")
+        left = tk.Frame(header, bg=NAVY)
+        left.pack(side="left")
+        tk.Label(left, text="Coveso", bg=NAVY, fg="white", font=(FONT, 18, "bold")).pack(anchor="w")
+        tk.Label(left, text="Hand gesture and voice control", bg=NAVY, fg="#C7D2FE", font=(FONT, 10)).pack(anchor="w")
+        self.app_pill = tk.Label(header, font=(FONT, 10, "bold"), pady=4)
+        self.app_pill.pack(side="right")
+        pill(self.app_pill, "NOT RUNNING", RED)
 
-    def show(self, key, text, color=BLACK):
+    # live tab
+    def build_live(self):
+        self.live = {}
+        for i, (key, title) in enumerate(LIVE_CARDS):
+            outer, body = card(self.live_tab, title)
+            outer.grid(row=i // 2, column=i % 2, sticky="nsew", padx=6, pady=6)
+            lbl = tk.Label(body, text="-", bg=CARD, fg=TEXT, font=(FONT, 16, "bold"))
+            lbl.pack(anchor="w")
+            self.live[key] = lbl
+        self.live_tab.columnconfigure(0, weight=1)
+        self.live_tab.columnconfigure(1, weight=1)
+        tk.Label(self.live_tab, text="F10 gestures   F9 voice   F7 mode   F8 reset   Ctrl+Shift+Q quit", bg=BG, fg=MUTED, font=(FONT, 9)).grid(row=4, column=0, columnspan=2, sticky="w",  padx=8, pady=(8, 0))
+
+    def show(self, key, text, color=TEXT):
         self.live[key].config(text=text, fg=color)
 
     def refresh(self):
@@ -86,62 +100,61 @@ class Dashboard(tk.Tk):
     def update_live(self):
         s = read_status()
         if s is None or time.time() - s.get("time", 0) > 2:
-            self.show("app", "NOT RUNNING", RED)
+            pill(self.app_pill, "NOT RUNNING", RED)
             for key in self.live:
-                if key != "app":
-                    self.show(key, "-", GREY)
+                self.show(key, "-", GREY)
             return
-        self.show("app", "RUNNING", GREEN)
+        pill(self.app_pill, "RUNNING", GREEN)
         on = s.get("control_on", False)
-        self.show("control_on", "ON" if on else "OFF (press F10)", GREEN if on else RED)
-        self.show("mode", s.get("mode", "-"))
-        conf = s.get("conf") or 0
-        self.show("gesture", f'{s.get("gesture", "-")}   {conf:.2f}',
-                  GREEN if conf >= self.min_conf else RED)
+        self.show("control_on", "ON" if on else "OFF  (press F10)", GREEN if on else RED)
         lis = s.get("listening", False)
-        self.show("listening", "LISTENING" if lis else "OFF (press F9)", GREEN if lis else GREY)
-        self.show("last_command", s.get("last_command") or "-")
+        self.show("listening", "LISTENING" if lis else "OFF  (press F9)", GREEN if lis else GREY)
+        self.show("mode", s.get("mode", "-").capitalize(), BLUE)
         slp = s.get("sleeping", False)
-        self.show("sleeping", "SLEEPING" if slp else "awake", GREY if slp else GREEN)
-        self.show("fps", str(s.get("fps", "-")))
-        self.show("counts", f'{s.get("clicks", 0)} / {s.get("drags", 0)} / {s.get("scrolls", 0)}')
+        self.show("sleeping", "SLEEPING" if slp else "Awake", GREY if slp else GREEN)
+        conf = s.get("conf") or 0
+        self.show("gesture", f'{s.get("gesture", "-")}   {conf:.2f}', GREEN if conf >= self.min_conf else AMBER)
+        self.show("last_command", s.get("last_command") or "-")
+        fps = s.get("fps", 0) or 0
+        self.show("fps", str(fps), GREEN if fps >= 20 else AMBER)
+        self.show("counts", f'{s.get("clicks", 0)}  /  {s.get("drags", 0)}  /  {s.get("scrolls", 0)}')
 
-    # ---------- Settings tab ----------
+    # settings tab
     def build_settings(self):
         current = load_settings()
+        outer, body = card(self.settings_tab, "Gesture and pointer settings")
+        outer.pack(fill="x", padx=6, pady=6)
         row = 0
         for key, name, lo, hi, step, help_text in SLIDERS:
-            self.add_slider(key, name, lo, hi, step, row, current[key])
-            ttk.Label(self.settings_tab, text=help_text, foreground=GREY).grid(
-                row=row + 1, column=0, columnspan=3, sticky="w", pady=(0, 6))
+            self.add_slider(body, key, name, lo, hi, step, row, current[key])
+            tk.Label(body, text=help_text, bg=CARD, fg=MUTED, font=(FONT, 9)).grid(
+                row=row + 1, column=0, columnspan=3, sticky="w", pady=(0, 8))
             row += 2
+        body.columnconfigure(1, weight=1)
 
         self.vars["sleep_enabled"] = tk.BooleanVar(value=current["sleep_enabled"])
-        ttk.Checkbutton(self.settings_tab, text="Sleep mode on",
-                        variable=self.vars["sleep_enabled"]).grid(row=row, column=0, sticky="w", pady=6)
-        row += 1
+        tk.Checkbutton(body, text="Sleep mode on", variable=self.vars["sleep_enabled"],  bg=CARD, activebackground=CARD, fg=TEXT, font=(FONT, 10, "bold"),
+        cursor="hand2").grid(row=row, column=0, sticky="w", pady=(4, 0))
 
-        ttk.Button(self.settings_tab, text="Save", command=self.save).grid(
-            row=row, column=0, pady=12, sticky="w")
-        ttk.Button(self.settings_tab, text="Reset to defaults", command=self.reset).grid(
-            row=row, column=1, pady=12, sticky="w")
-        self.saved_lbl = ttk.Label(self.settings_tab, text="")
-        self.saved_lbl.grid(row=row + 1, column=0, columnspan=3, sticky="w")
-        ttk.Label(self.settings_tab, text="The app uses new settings within 1 second, no restart.",
-                  foreground=GREY).grid(row=row + 2, column=0, columnspan=3, sticky="w")
+        bar = tk.Frame(self.settings_tab, bg=BG)
+        bar.pack(fill="x", padx=6, pady=(10, 0))
+        button(bar, "Save", self.save, GREEN).pack(side="left")
+        button(bar, "Reset to defaults", self.reset, LIGHT, TEXT).pack(side="left", padx=10)
+        self.saved_lbl = tk.Label(bar, text="", bg=BG, fg=GREEN, font=(FONT, 10, "bold"))
+        self.saved_lbl.pack(side="left", padx=6)
+        tk.Label(self.settings_tab, text="The app uses new settings within 1 second, no restart.", bg=BG, fg=MUTED, font=(FONT, 9)).pack(anchor="w", padx=8, pady=(8, 0))
 
-    def add_slider(self, key, name, lo, hi, step, row, value):
+    def add_slider(self, parent, key, name, lo, hi, step, row, value):
         var = tk.DoubleVar(value=value)
         self.vars[key] = var
-        ttk.Label(self.settings_tab, text=name).grid(row=row, column=0, sticky="w")
-        value_lbl = ttk.Label(self.settings_tab, text=f"{var.get():g}", width=6)
-        value_lbl.grid(row=row, column=2, padx=5)
+        tk.Label(parent, text=name, bg=CARD, fg=TEXT, font=(FONT, 10, "bold"), width=20, anchor="w").grid(row=row, column=0, sticky="w")
+        value_lbl = tk.Label(parent, text=f"{var.get():g}", bg="#EEF2FF", fg=BLUE, font=(FONT, 10, "bold"), width=6)
+        value_lbl.grid(row=row, column=2, padx=(10, 0))
         var.trace_add("write", lambda *a: value_lbl.config(text=f"{var.get():g}"))
 
         def on_move(v):  # snap to the step (0.05, 1, 100 ...)
             var.set(round(round(float(v) / step) * step, 3))
-        ttk.Scale(self.settings_tab, from_=lo, to=hi, variable=var,
-                  command=on_move, length=220).grid(row=row, column=1, padx=5)
+        ttk.Scale(parent, from_=lo, to=hi, variable=var, command=on_move, style="Horizontal.TScale").grid(row=row, column=1, sticky="ew", padx=5)
 
     def save(self):
         s = load_settings()  # load fresh, so the Voice tab choices are kept
@@ -155,7 +168,8 @@ class Dashboard(tk.Tk):
                 s[key] = round(float(v), 3)
         ok = save_settings(s)
         self.min_conf = s["min_conf"]
-        self.saved_lbl.config(text="Saved." if ok else "Could not save, try again.")
+        self.saved_lbl.config(text="Saved" if ok else "Could not save, try again", fg=GREEN if ok else RED)
+        self.after(2500, lambda: self.saved_lbl.config(text=""))
 
     def reset(self):
         for key, var in self.vars.items():
