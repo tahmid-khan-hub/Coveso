@@ -170,6 +170,12 @@ def handle_requests():
         if action == "quit":
             print("QUIT: asked by the dashboard")
             quit_app()
+        elif action in ("gesture on", "gesture off"):
+            state["control_on"] = action == "gesture on"
+            print("CONTROL:", "ON" if state["control_on"] else "OFF")
+        elif action in ("voice on", "voice off"):
+            state["listening"] = action == "voice on"
+            print("LISTENING:", "ON" if state["listening"] else "OFF")
 
 model = joblib.load("models/gesture_model.joblib")
 model.set_params(n_jobs=1) # fast single-row prediction

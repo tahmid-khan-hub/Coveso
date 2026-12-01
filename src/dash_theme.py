@@ -47,3 +47,33 @@ def button(parent, text, command, color=BLUE, fg="white"):
 
 def pill(label, text, color):
     label.config(text=f"  {text}  ", bg=color, fg="white")
+
+class Switch(tk.Canvas):
+    W, H = 52, 28
+
+    def __init__(self, parent, command):
+        super().__init__(parent, width=self.W, height=self.H, bg=CARD, highlightthickness=0)
+        self.command = command 
+        self.on, self.enabled = False, False
+        self.bind("<Button-1>", self.click)
+        self.draw()
+
+    def set(self, on, enabled=True):
+        if (on, enabled) != (self.on, self.enabled): # redraw only when it changes
+            self.on, self.enabled = on, enabled
+            self.draw()
+
+    def draw(self):
+        self.delete("all")
+        W, H, r = self.W, self.H, self.H / 2
+        color = (GREEN if self.on else "#CBD5E1") if self.enabled else LIGHT
+        self.create_oval(0, 0, H, H, fill=color, outline=color)
+        self.create_oval(W - H, 0, W, H, fill=color, outline=color)
+        self.create_rectangle(r, 0, W - r, H, fill=color, outline=color)
+        x = W - r if self.on else r
+        self.create_oval(x - r + 3, 3, x + r - 3, H - 3, fill="white", outline="white")
+        self.config(cursor="hand2" if self.enabled else "arrow")
+
+    def click(self, event):
+        if self.enabled:
+            self.command(not self.on)
