@@ -14,6 +14,7 @@ from voice import start_voice, toggle_listening
 from status import draw_status
 from settings import load_settings, settings_time
 from live_status import write_status
+from app_control import RequestReader
 
 RUN_NAME = sys.argv[1] if len(sys.argv) > 1 else "run1"
 
@@ -164,6 +165,12 @@ def send_status():
         "scrolls": scroll_count,
     })
 
+def handle_requests():
+    for action in inbox.read():
+        if action == "quit":
+            print("QUIT: asked by the dashboard")
+            quit_app()
+
 model = joblib.load("models/gesture_model.joblib")
 model.set_params(n_jobs=1) # fast single-row prediction
 
@@ -202,6 +209,7 @@ apply_settings()
 settings_mtime, last_settings_check = settings_time(), 0
 last_status, fps, conf, L = 0, 0.0, 0.0, None
 start, last = time.time(), time.time()
+inbox = RequestReader()
 
 while running:
     ok, frame = cap.read()
@@ -220,6 +228,7 @@ while running:
         # keep the dashboard updated while sleeping
         if t_frame - last_status >= 0.2: 
             send_status()
+            handle_requests()
             last_status = t_frame
         continue
     last_check = t_frame
@@ -363,6 +372,7 @@ while running:
     # dashboard- send live status 5 times a second, reload settings when saved
     if now - last_status >= 0.2:
         send_status()
+        handle_requests()
         last_status = now
     if now - last_settings_check >= 1.0:
         last_settings_check = now
