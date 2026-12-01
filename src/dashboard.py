@@ -7,7 +7,7 @@ from live_status import read_status
 from app_control import send_request, clear_requests
 from dash_gestures import build_gestures_tab
 from dash_voice import build_voice_tab
-from dash_theme import (setup_style, card, button, pill, BG, CARD, TEXT, MUTED, NAVY, BLUE, GREEN, RED, AMBER, GREY, LIGHT, FONT)
+from dash_theme import (setup_style, card, button, pill, Switch, BG, CARD, TEXT, MUTED, NAVY, BLUE, GREEN, RED, AMBER, GREY, LIGHT, FONT)
 
 REFRESH_MS = 200  # update the Live tab 5 times a second
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,6 +47,9 @@ LIVE_CARDS = [
     ("rates", "Per minute (clicks / scrolls)"),
 ]
 
+# live cards with an on/off switch
+SWITCHES = {"control_on": "gesture", "listening": "voice"}
+
 # live tab shortcut card
 HOTKEYS = [
     ("F10", "Gesture control on / off"),
@@ -82,6 +85,8 @@ class Dashboard(tk.Tk):
         self.base_counts = (0, 0) # clicks, scrolls at rate_start
         self.proc = None # the app, if this dashboard started it
         self.app_state, self.state_time = "stopped", 0
+        self.switches = {} 
+        self.pending = {}
 
         self.build_header()
         tabs = ttk.Notebook(self)
@@ -189,8 +194,14 @@ class Dashboard(tk.Tk):
         for i, (key, title) in enumerate(LIVE_CARDS):
             outer, body = card(self.live_tab, title)
             outer.grid(row=i // 2, column=i % 2, sticky="nsew", padx=6, pady=6)
-            lbl = tk.Label(body, text="-", bg=CARD, fg=TEXT, font=(FONT, 16, "bold"))
-            lbl.pack(anchor="w")
+            row = tk.Frame(body, bg=CARD)
+            row.pack(fill="x")
+            lbl = tk.Label(row, text="-", bg=CARD, fg=TEXT, font=(FONT, 16, "bold"))
+            lbl.pack(side="left")
+            if key in SWITCHES:
+                sw = Switch(row, lambda on, k=key: self.on_switch(k, on))
+                sw.pack(side="right")
+                self.switches[key] = sw
             self.live[key] = lbl
         self.live_tab.columnconfigure(0, weight=1)
         self.live_tab.columnconfigure(1, weight=1)
@@ -206,6 +217,22 @@ class Dashboard(tk.Tk):
     def show(self, key, text, color=TEXT):
         self.live[key].config(text=text, fg=color)
 
+    def on_switch(self, key, on):
+        send_request(f"{SWITCHES[key]} {'on' if on else 'off'}")
+        self.pending[key] = (on, time.time())
+        self.switches[key].set(on)
+
+    def switch_value(self, s, key):
+        value = s.get(key, False)
+        if key in self.pending:
+            want, t = self.pending[key]
+            if value == want or time.time() - t > 1.5:
+                del self.pending[key]  
+            else:
+                value = want
+        self.switches[key].set(value)
+        return value
+
     def refresh(self):
         try:
             s = read_status()
@@ -220,6 +247,9 @@ class Dashboard(tk.Tk):
         if not running:
             for key in self.live:
                 self.show(key, "-", GREY)
+            for sw in self.switches.values():
+                sw.set(False, enabled=False)  
+            self.pending.clear()
             self.run_start = None
             return
         now = time.time()
@@ -231,10 +261,10 @@ class Dashboard(tk.Tk):
             self.rate_start = now
             self.base_counts = (clicks, scrolls)
 
-        on = s.get("control_on", False)
-        self.show("control_on", "ON" if on else "OFF  (press F10)", GREEN if on else RED)
-        lis = s.get("listening", False)
-        self.show("listening", "LISTENING" if lis else "OFF  (press F9)", GREEN if lis else GREY)
+        on = self.switch_value(s, "control_on")
+        self.show("control_on", "ON" if on else "OFF", GREEN if on else RED)
+        lis = self.switch_value(s, "listening")
+        self.show("listening", "LISTENING" if lis else "OFF", GREEN if lis else GREY)
         self.show("mode", s.get("mode", "-").capitalize(), BLUE)
         slp = s.get("sleeping", False)
         self.show("sleeping", "SLEEPING" if slp else "Awake", GREY if slp else GREEN)
