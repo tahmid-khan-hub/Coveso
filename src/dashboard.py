@@ -1,14 +1,27 @@
-import sys, os, time
+import sys, os, time, subprocess
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 sys.path.append(os.path.dirname(__file__))
 from settings import load_settings, save_settings, DEFAULTS
 from live_status import read_status
+from app_control import send_request, clear_requests
 from dash_gestures import build_gestures_tab
 from dash_voice import build_voice_tab
 from dash_theme import (setup_style, card, button, pill, BG, CARD, TEXT, MUTED, NAVY, BLUE, GREEN, RED, AMBER, GREY, LIGHT, FONT)
 
 REFRESH_MS = 200  # update the Live tab 5 times a second
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+APP_PATH = os.path.join(ROOT, "src", "app.py")
+START_TIMEOUT = 20 # loading the models 
+STOP_TIMEOUT = 5 # after this, force the app to close
+
+# app state - (badge text, badge color, button text, button color, can click)
+APP_LOOK = {
+    "stopped":  ("NOT RUNNING", RED,   "▶  Start", GREEN, True),
+    "starting": ("STARTING", AMBER, "Starting...", GREY,  False),
+    "running":  ("RUNNING", GREEN, "■  Stop", RED, True),
+    "stopping": ("STOPPING", AMBER, "Stopping...", GREY, False),
+}
 
 # Settings tab: (key, name, low, high, step, help text)
 SLIDERS = [
@@ -67,6 +80,8 @@ class Dashboard(tk.Tk):
         self.run_start = None # when the dashboard first saw the app running
         self.rate_start = None # start time for the per-minute numbers
         self.base_counts = (0, 0) # clicks, scrolls at rate_start
+        self.proc = None # the app, if this dashboard started it
+        self.app_state, self.state_time = "stopped", 0
 
         self.build_header()
         tabs = ttk.Notebook(self)
@@ -84,6 +99,7 @@ class Dashboard(tk.Tk):
         self.build_settings()
         build_gestures_tab(self.gestures_tab)
         build_voice_tab(self.voice_tab)
+        self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.refresh()
 
     # header 
@@ -94,9 +110,78 @@ class Dashboard(tk.Tk):
         left.pack(side="left")
         tk.Label(left, text="Coveso", bg=NAVY, fg="white", font=(FONT, 18, "bold")).pack(anchor="w")
         tk.Label(left, text="Hand gesture and voice control", bg=NAVY, fg="#C7D2FE", font=(FONT, 10)).pack(anchor="w")
-        self.app_pill = tk.Label(header, font=(FONT, 10, "bold"), pady=4)
+        right = tk.Frame(header, bg=NAVY)
+        right.pack(side="right")
+        self.app_btn = tk.Button(right, command=self.on_app_button, relief="flat", bd=0, font=(FONT, 10, "bold"),
+        padx=18, pady=7, fg="white", activeforeground="white", disabledforeground="#F3F4F6")
+        self.app_btn.pack(side="right", padx=(12, 0))
+        self.app_pill = tk.Label(right, font=(FONT, 10, "bold"), pady=4)
         self.app_pill.pack(side="right")
-        pill(self.app_pill, "NOT RUNNING", RED)
+        self.set_app_state("stopped")
+
+    # start / stop the app
+    def set_app_state(self, new):
+        if new != self.app_state:
+            self.app_state, self.state_time = new, time.time()
+        text, color, btn_text, btn_color, enabled = APP_LOOK[self.app_state]
+        pill(self.app_pill, text, color)
+        self.app_btn.config(text=btn_text, bg=btn_color, activebackground=btn_color,
+        state="normal" if enabled else "disabled", cursor="hand2" if enabled else "arrow")
+
+    def proc_alive(self):
+        return self.proc is not None and self.proc.poll() is None
+
+    def on_app_button(self):
+        if self.app_state == "stopped":
+            self.start_app()
+        elif self.app_state == "running":
+            self.stop_app()
+
+    def start_app(self):
+        clear_requests()  
+        try:
+            self.proc = subprocess.Popen([sys.executable, APP_PATH], cwd=ROOT)
+        except OSError as e:
+            messagebox.showerror("Coveso", f"Could not start the app:\n{e}")
+            return
+        self.set_app_state("starting")
+
+    def stop_app(self):
+        send_request("quit") # the app saves its results and closes itself
+        self.set_app_state("stopping")
+
+    def update_app_state(self, running):
+        waited = time.time() - self.state_time
+        if self.app_state == "starting":
+            if running:
+                self.set_app_state("running")
+            elif not self.proc_alive() or waited > START_TIMEOUT:
+                if self.proc_alive():
+                    self.proc.terminate()
+                self.proc = None
+                self.set_app_state("stopped")
+                messagebox.showerror("Coveso", "The app did not start.\nCheck the terminal for the error (camera, mic or model files).")
+        elif self.app_state == "stopping":
+            if not running and not self.proc_alive():
+                self.proc = None
+                self.set_app_state("stopped")
+            elif waited > STOP_TIMEOUT:
+                if self.proc_alive():
+                    self.proc.terminate()  # it did not close by itself
+                self.proc = None
+                self.set_app_state("stopped")
+        else:
+            self.set_app_state("running" if running else "stopped")
+
+    def on_close(self):
+        # if this dashboard started the app, close the app too
+        if self.proc_alive():
+            send_request("quit")
+            try:
+                self.proc.wait(timeout=STOP_TIMEOUT)
+            except subprocess.TimeoutExpired:
+                self.proc.terminate()
+        self.destroy()
 
     # live tab
     def build_live(self):
@@ -123,20 +208,20 @@ class Dashboard(tk.Tk):
 
     def refresh(self):
         try:
-            self.update_live()
+            s = read_status()
+            running = s is not None and time.time() - s.get("time", 0) <= 2
+            self.update_app_state(running)
+            self.update_live(s, running)
         except Exception as e:
             print("Live tab error:", e)   # never stop refreshing
         self.after(REFRESH_MS, self.refresh)
 
-    def update_live(self):
-        s = read_status()
-        if s is None or time.time() - s.get("time", 0) > 2:
-            pill(self.app_pill, "NOT RUNNING", RED)
+    def update_live(self, s, running):
+        if not running:
             for key in self.live:
                 self.show(key, "-", GREY)
             self.run_start = None
             return
-        pill(self.app_pill, "RUNNING", GREEN)
         now = time.time()
         clicks, scrolls = s.get("clicks", 0), s.get("scrolls", 0)
         if self.run_start is None: # app just started 
