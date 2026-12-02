@@ -1,9 +1,11 @@
 import os, sys, time
 import tkinter as tk
 from tkinter import ttk
-sys.path.append(os.path.dirname(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(HERE) 
+sys.path.append(os.path.dirname(HERE)) 
 from live_status import read_status
-from dash_theme import setup_style, card, pill, CARD, TEXT, MUTED, BLUE, GREY, FONT
+from theme import setup_style, card, pill, CARD, TEXT, MUTED, BLUE, GREY, FONT
 
 MODES = ["browser", "slides", "video"]
 ROWS = [

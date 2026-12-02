@@ -1,10 +1,12 @@
 import os, sys
 import tkinter as tk
 from tkinter import ttk
-sys.path.append(os.path.dirname(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(HERE)
+sys.path.append(os.path.dirname(HERE)) 
 from settings import load_settings, save_settings
 from commands import COMMANDS
-from dash_theme import setup_style, card, button, BG, CARD, TEXT, MUTED, GREEN, RED, LIGHT, FONT
+from theme import setup_style, card, button, BG, CARD, TEXT, MUTED, GREEN, RED, LIGHT, FONT
 
 ALWAYS_ON = {"stop listening"} # the user must always be able to stop the microphone
 COLUMNS = 3
