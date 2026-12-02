@@ -16,6 +16,8 @@ DEFAULTS = {
     "sleep_enabled": True, # sleep mode on or off
     "sleep_after": 3.0, # seconds without a hand before sleep
     "disabled_commands": [], # voice commands turned off by the user
+    "camera": 0, #camera number (0 = first camera)
+    "mic_name": "", 
 }
 
 
