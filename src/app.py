@@ -15,6 +15,7 @@ from status import draw_status
 from settings import load_settings, settings_time
 from live_status import write_status
 from app_control import RequestReader
+from history import add_session
 
 RUN_NAME = sys.argv[1] if len(sys.argv) > 1 else "run1"
 
@@ -219,12 +220,14 @@ apply_settings()
 settings_mtime, last_settings_check = settings_time(), 0
 last_status, fps, conf, L = 0, 0.0, 0.0, None
 start, last = time.time(), time.time()
+n_frames = 0
 inbox = RequestReader()
 
 while running:
     ok, frame = cap.read()
     if not ok:
         break
+    n_frames += 1
     t_frame = time.time()
     frame = cv2.flip(frame, 1)
 
@@ -289,6 +292,7 @@ while running:
     now = time.time()
     if reset_counts:
         click_count, scroll_count, drag_count, delays = 0, 0, 0, []
+        state["voice_count"] = 0
         mode_actions = 0
         count_start = now
         reset_counts = False
@@ -435,3 +439,23 @@ os.makedirs("results", exist_ok=True)
 with open(f"results/app_{RUN_NAME}.txt", "w") as f:
     f.write("\n".join(lines))
 print("\n".join(lines))
+
+# history
+end = time.time()
+if secs >= 5: # skip runs that stopped right away
+    add_session({
+        "start": round(count_start),
+        "end": round(end),
+        "secs": round(secs),
+        "name": sys.argv[1] if len(sys.argv) > 1 else "",
+        "clicks": click_count,
+        "drags": drag_count,
+        "scrolls": scroll_count,
+        "mode_actions": mode_actions,
+        "voice": state["voice_count"],
+        "slept": round(sleep_secs),
+        "avg_fps": round(n_frames / max(end - start, 1e-6), 1),
+        "click_ms": round(float(np.mean(delays)) * 1000) if delays else None,
+        "camera": CAMERA + 1,
+        "mic": load_settings()["mic_name"] or "Windows default",
+    })
