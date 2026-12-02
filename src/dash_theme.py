@@ -28,6 +28,13 @@ def setup_style(root):
     st.configure("Treeview", font=(FONT, 10), rowheight=30, background=CARD, fieldbackground=CARD, foreground=TEXT, borderwidth=0)
     st.configure("Treeview.Heading", font=(FONT, 10, "bold"), background="#EEF2F8", foreground=TEXT, relief="flat", padding=6)
     st.map("Treeview.Heading", background=[("active", "#E2E8F2")])
+    # dropdowns (camera, microphone)
+    st.configure("TCombobox", padding=5, foreground=TEXT, fieldbackground=CARD, background=LIGHT,
+    arrowcolor=TEXT, bordercolor=BORDER, lightcolor=CARD, darkcolor=CARD)
+    st.map("TCombobox", fieldbackground=[("readonly", CARD)], selectbackground=[("readonly", CARD)],
+    selectforeground=[("readonly", TEXT)], bordercolor=[("focus", BLUE)])
+    root.option_add("*TCombobox*Listbox.font", (FONT, 10))
+    root.option_add("*TCombobox*Listbox.selectBackground", BLUE)
 
 
 def card(parent, title=None):
