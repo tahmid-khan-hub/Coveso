@@ -5,11 +5,11 @@ from vosk import Model, KaldiRecognizer, SetLogLevel
 from commands import COMMANDS, run_command, find_command
 from state import state
 from settings import load_settings
+from devices import find_mic
 
 SetLogLevel(-1)
 MODEL_PATH = "models/vosk-model-small-en-us-0.15"
 LOG_PATH = "results/voice_log.csv"
-DEVICE = 1
 SAFE_COMMANDS = {"stop listening", "browser mode", "slides mode", "video mode"}
 ALWAYS_ON = {"stop listening"}   # can never be disabled, so the mic can always be stopped
 
@@ -32,8 +32,9 @@ def voice_loop(dry_run):
         q.put(bytes(indata))
 
     was_listening = False
-    with sd.RawInputStream(samplerate=16000, blocksize=8000, dtype="int16",
-                           channels=1, device=DEVICE, callback=callback):
+    mic = find_mic(load_settings()["mic_name"])
+    print("MIC:", sd.query_devices(mic)["name"] if mic is not None else "Windows default")
+    with sd.RawInputStream(samplerate=16000, blocksize=8000, dtype="int16", channels=1, device=mic, callback=callback):
         while True:
             data = q.get()
             if not state["listening"]:

@@ -188,7 +188,11 @@ options = vision.HandLandmarkerOptions(
     min_tracking_confidence=0.6)
 detector = vision.HandLandmarker.create_from_options(options)
 
-cap = cv2.VideoCapture(0)
+CAMERA = load_settings()["camera"]
+cap = cv2.VideoCapture(CAMERA)
+if not cap.isOpened():
+    print(f"Could not open camera {CAMERA + 1}. Pick another camera in the dashboard Settings tab.")
+    sys.exit(1)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
