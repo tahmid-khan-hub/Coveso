@@ -19,3 +19,6 @@ results/voice_log.csv
 
 config/
 runtime/
+
+# session history (made while running)
+history/
