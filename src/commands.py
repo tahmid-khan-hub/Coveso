@@ -82,9 +82,9 @@ def find_command(text):
 
 
 def run_command(text):
-    """The one function your friend will call."""
     if text in ACTIONS:
         ACTIONS[text]()
         state["last_command"] = text
+        state["voice_count"] += 1
         return True
     return False
