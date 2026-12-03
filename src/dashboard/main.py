@@ -9,6 +9,7 @@ from live_tab import LiveTab
 from settings_tab import SettingsTab
 from gestures_tab import build_gestures_tab
 from voice_tab import build_voice_tab
+from history_tab import HistoryTab
 from theme import setup_style, pill, NAVY, GREEN, RED, AMBER, GREY, FONT
 
 REFRESH_MS = 200  # update the Live tab 5 times a second
@@ -43,15 +44,18 @@ class Dashboard(tk.Tk):
         settings_tab = ttk.Frame(tabs, padding=10)
         gestures_tab = ttk.Frame(tabs, padding=10)
         voice_tab = ttk.Frame(tabs, padding=10)
+        history_tab = ttk.Frame(tabs, padding=10)
         tabs.add(live_tab, text="  Live  ")
         tabs.add(settings_tab, text="  Settings  ")
         tabs.add(gestures_tab, text="  Gestures  ")
         tabs.add(voice_tab, text="  Voice  ")
+        tabs.add(history_tab, text="  History  ")
 
         self.live = LiveTab(live_tab)
         self.settings = SettingsTab(settings_tab, self)
         build_gestures_tab(gestures_tab)
         build_voice_tab(voice_tab)
+        self.history = HistoryTab(history_tab)
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.refresh()
 
